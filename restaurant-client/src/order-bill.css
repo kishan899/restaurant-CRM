@@ -1,0 +1,47 @@
+#order-bill-print { display: none; }
+
+@media print {
+  @page { size: auto; margin: 4mm; }
+  html, body { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
+  body * { visibility: hidden !important; }
+  #order-bill-print, #order-bill-print * { visibility: visible !important; }
+  #order-bill-print {
+    position: absolute !important;
+    inset: 0 auto auto 50% !important;
+    transform: translateX(-50%) !important;
+    display: block !important;
+    width: 72mm !important;
+    margin: 0 !important;
+    padding: 1mm 0 3mm !important;
+    color: #171717 !important;
+    background: #fff !important;
+    font-family: Arial, Helvetica, sans-serif !important;
+    font-size: 10pt !important;
+    line-height: 1.35 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .bill-brand { display: flex; align-items: center; justify-content: center; gap: 2.5mm; margin: 0 0 2mm; text-align: left; }
+  .bill-brand img { width: 11mm; height: 11mm; border-radius: 2mm; object-fit: cover; }
+  .bill-brand h1 { margin: 0; font-size: 14pt; line-height: 1.1; }
+  .bill-brand p { margin: 1mm 0 0; font-size: 8pt; }
+  .bill-center { margin: .5mm 0; text-align: center; font-size: 8.5pt; }
+  .bill-rule { height: 0; margin: 2.5mm 0; border-top: .25mm solid #333; }
+  .bill-dashed { border-top-style: dashed; }
+  .bill-title-row, .bill-meta, .bill-items-heading, .bill-item-price, .bill-subtotal { display: flex; justify-content: space-between; gap: 3mm; }
+  .bill-title-row { margin: 2mm 0; font-size: 10pt; text-transform: uppercase; }
+  .bill-title-row span { font-size: 8pt; text-transform: capitalize; }
+  .bill-meta { margin: 1mm 0; font-size: 8.5pt; }
+  .bill-meta span { color: #555; }
+  .bill-meta b { max-width: 47mm; text-align: right; overflow-wrap: anywhere; }
+  .bill-items-heading { font-size: 8pt; font-weight: 700; }
+  .bill-item { margin: 2mm 0; break-inside: avoid; }
+  .bill-item-name { font-size: 9pt; font-weight: 600; }
+  .bill-item-price { margin-top: .6mm; font-size: 8.5pt; }
+  .bill-item-price span { color: #555; }
+  .bill-note { margin: 2mm 0; padding: 1.5mm; border: .25mm solid #aaa; font-size: 8pt; }
+  .bill-note p { margin: 1mm 0 0; white-space: pre-wrap; }
+  .bill-subtotal { align-items: baseline; font-size: 11pt; font-weight: 700; }
+  .bill-thanks { margin: 5mm 0 1mm; text-align: center; font-size: 9pt; font-weight: 600; }
+  #order-bill-print footer { margin-top: 2mm; text-align: center; color: #666; font-size: 7pt; }
+}

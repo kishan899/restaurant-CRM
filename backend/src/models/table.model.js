@@ -16,7 +16,7 @@ const tableSchema = new mongoose.Schema(
     qrToken: {
       type: String,
       unique: true,
-      default: () => crypto.randomBytes(12).toString('base64url'),
+      default: () => crypto.randomBytes(9).toString('base64url'),
     },
   },
   { timestamps: true }

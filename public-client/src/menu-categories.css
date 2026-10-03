@@ -1,0 +1,9 @@
+.menu-category-section{padding-top:22px}
+.menu-section-heading{display:flex;align-items:baseline;gap:12px;padding:0}
+.menu-section-heading h2{position:relative;font-family:'Playfair Display',serif;font-size:27px;line-height:1.2;letter-spacing:-.4px;margin:0;color:var(--ink)}
+.menu-category-section:not(.subcategory-section)>.menu-section-heading h2:after{content:'';display:block;width:30px;height:2px;margin-top:9px;background:var(--accent);opacity:.75}
+.menu-category-section .item-grid{padding:14px 0 12px}
+.subcategory-section{margin:11px 0 0;padding:0}
+.menu-section-heading h2.subcategory-title{font-family:'DM Sans',sans-serif;font-size:10px;line-height:1.4;letter-spacing:1.35px;text-transform:uppercase;font-weight:700;color:var(--muted)}
+.subcategory-section .menu-section-heading{padding:0}
+.subcategory-section .item-grid{padding:10px 0 14px}

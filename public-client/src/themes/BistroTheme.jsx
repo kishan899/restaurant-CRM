@@ -1,0 +1,9 @@
+export default function BistroTheme({ mode, header, hero, toolbar, navigation, content, footer, overlays }) {
+  return <div className={`menu-app theme-bistro mode-${mode}`}>
+    {header}
+    <main id="top" className="page-shell bistro-shell">
+      {hero}{toolbar}{navigation}<div className="menu-content">{content}</div>{footer}
+    </main>
+    {overlays}
+  </div>
+}

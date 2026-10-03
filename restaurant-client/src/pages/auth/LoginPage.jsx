@@ -4,7 +4,6 @@ import { loginOwner } from '../../api/auth.api'
 import { useAuth } from '../../context/AuthContext'
 import Input from '../../components/ui/Input'
 import Button from '../../components/ui/Button'
-import { ChefHat } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useState } from 'react'
 
@@ -36,10 +35,8 @@ export default function LoginPage() {
         style={{ backgroundColor: 'var(--color-primary)' }}
       >
         <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center">
-            <ChefHat size={18} color="white" />
-          </div>
-          <span className="text-white font-bold text-sm">RestaurantCRM</span>
+          <img src="/DineDesk.png" alt="DineDesk" className="w-8 h-8 rounded-lg object-cover" />
+          <span className="text-white font-bold text-sm">DineDesk</span>
         </div>
         <div>
           <h2 className="text-white text-3xl font-bold leading-snug">
@@ -65,10 +62,8 @@ export default function LoginPage() {
         <div className="w-full max-w-sm">
           {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ backgroundColor: 'var(--color-primary)' }}>
-              <ChefHat size={16} color="white" />
-            </div>
-            <span className="font-bold text-sm" style={{ color: 'var(--color-text)' }}>RestaurantCRM</span>
+            <img src="/DineDesk.png" alt="DineDesk" className="w-8 h-8 rounded-lg object-cover" />
+            <span className="font-bold text-sm" style={{ color: 'var(--color-text)' }}>DineDesk</span>
           </div>
 
           <h1 className="text-2xl font-bold mb-1" style={{ color: 'var(--color-text)' }}>Sign in</h1>

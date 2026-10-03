@@ -4,6 +4,7 @@ import MenuItem from '../models/menuItem.model.js';
 import Table from '../models/table.model.js';
 import mongoose from 'mongoose';
 import { buildCategoryTree } from '../utils/categoryTree.js';
+import { verifyToken } from '../utils/jwt.utils.js';
 
 // GET /api/v1/public/restaurants
 export const listRestaurants = async (req, res, next) => {
@@ -40,7 +41,7 @@ export const getPublicMenu = async (req, res, next) => {
   try {
     const { tableId, token } = req.query;
     const restaurant = await Restaurant.findOne({ _id: req.params.id, status: 'approved' })
-      .select('name logo coverImage cuisineType openingHours address');
+      .select('name logo coverImage cuisineType openingHours address menuTheme description contact');
 
     if (!restaurant) {
       return res.status(404).json({ success: false, message: 'Restaurant not found.' });
@@ -92,12 +93,28 @@ export const getPublicMenu = async (req, res, next) => {
 // Resolve a short QR token to its table and restaurant before returning the menu.
 export const getPublicMenuByToken = async (req, res, next) => {
   try {
-    let table = await Table.findOne({ qrToken: req.params.token }).select('_id restaurant tableNumber');
-    if (!table && /^[A-Za-z0-9_-]{22}$/.test(req.params.token)) {
-      const legacyToken = Buffer.from(req.params.token, 'base64url');
+    const token = req.params.token;
+    let table = await Table.findOne({ qrToken: token }).select('_id restaurant tableNumber');
+
+    // Resolve menu JWT links that were already printed before switching to short stored codes.
+    if (!table) {
+      try {
+        const claims = verifyToken(token);
+        if (claims.purpose === 'public-menu' && claims.tableId && claims.restaurantId && claims.tableNumber) {
+          table = await Table.findOne({ _id: claims.tableId, restaurant: claims.restaurantId, tableNumber: claims.tableNumber }).select('_id restaurant tableNumber');
+        }
+      } catch { /* Not a legacy menu JWT; continue with short QR lookup. */ }
+    }
+    if (!table && /^[A-Za-z0-9_-]{22}$/.test(token)) {
+      const legacyToken = Buffer.from(token, 'base64url');
       if (legacyToken.length === 16) {
         table = await Table.findOne({ qrToken: legacyToken.toString('hex') }).select('_id restaurant tableNumber');
       }
+    }
+
+    // Older printed QR cards used the table document ID as their URL code.
+    if (!table && mongoose.Types.ObjectId.isValid(token) && token.length === 24) {
+      table = await Table.findById(token).select('_id restaurant tableNumber');
     }
 
     if (!table) {

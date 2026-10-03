@@ -1,11 +1,13 @@
 import { NavLink } from 'react-router-dom'
-import { LayoutDashboard, Store, FolderKanban, ChefHat, QrCode } from 'lucide-react'
+import { LayoutDashboard, Store, FolderKanban, QrCode, ShoppingBag, SwatchBook } from 'lucide-react'
 
 const links = [
   { to: '/dashboard',                  icon: LayoutDashboard, label: 'Overview' },
   { to: '/dashboard/restaurant',       icon: Store,           label: 'My Restaurant' },
   { to: '/dashboard/menu/categories',  icon: FolderKanban,    label: 'Menu & Categories' },
   { to: '/dashboard/tables',           icon: QrCode,          label: 'QR Management' },
+  { to: '/dashboard/orders',           icon: ShoppingBag,     label: 'Orders' },
+  { to: '/dashboard/menu-appearance',  icon: SwatchBook,      label: 'Menu appearance' },
 ]
 
 export default function Sidebar({ collapsed }) {
@@ -23,15 +25,10 @@ export default function Sidebar({ collapsed }) {
         className="flex items-center gap-2.5 px-4 h-14 border-b shrink-0"
         style={{ borderColor: 'var(--color-border)' }}
       >
-        <div
-          className="flex items-center justify-center w-8 h-8 rounded-lg shrink-0"
-          style={{ backgroundColor: 'var(--color-primary)' }}
-        >
-          <ChefHat size={16} color="#fff" strokeWidth={2.5} />
-        </div>
+        <img src="/DineDesk.png" alt="DineDesk" className="w-8 h-8 rounded-lg object-cover shrink-0" />
         {!collapsed && (
           <div className="min-w-0">
-            <p className="text-sm font-bold leading-tight truncate" style={{ color: 'var(--color-text)' }}>RestaurantCRM</p>
+            <p className="text-sm font-bold leading-tight truncate" style={{ color: 'var(--color-text)' }}>DineDesk</p>
             <p className="text-xs" style={{ color: 'var(--color-muted)' }}>Owner Portal</p>
           </div>
         )}

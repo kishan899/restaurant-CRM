@@ -20,6 +20,7 @@ export const updateMyRestaurant = async (req, res, next) => {
     const allowedFields = [
       'name', 'description', 'cuisineType',
       'address', 'contact', 'openingHours', 'socialLinks',
+      'menuTheme',
     ];
 
     const updates = {};

@@ -11,6 +11,7 @@ import categoryRoutes   from './routes/category.routes.js';
 import menuRoutes       from './routes/menu.routes.js';
 import publicRoutes     from './routes/public.routes.js';
 import tableRoutes      from './routes/table.routes.js';
+import orderRoutes      from './routes/order.routes.js';
 
 import errorHandler from './middleware/error.middleware.js';
 import { notFound }  from './middleware/notFound.middleware.js';
@@ -31,7 +32,7 @@ const limiter = rateLimit({
 app.use('/api', limiter);
 
 // ─── CORS ──────────────────────────────────────────────────────────────────────
-const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:3000')
+const allowedOrigins = (process.env.CORS_ORIGIN || 'http://localhost:5173,http://localhost:5174')
   .split(',')
   .map((o) => o.trim());
 
@@ -43,7 +44,7 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
-  allowedHeaders: ['Content-Type', 'Authorization'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Guest-Session'],
 }));
 
 // ─── Body Parsing ──────────────────────────────────────────────────────────────
@@ -66,6 +67,7 @@ app.use('/api/v1/categories',  categoryRoutes);
 app.use('/api/v1/menu',        menuRoutes);
 app.use('/api/v1/public',      publicRoutes);
 app.use('/api/v1/tables',      tableRoutes);
+app.use('/api/v1/orders',      orderRoutes);
 
 // ─── Error Handling ────────────────────────────────────────────────────────────
 app.use(notFound);

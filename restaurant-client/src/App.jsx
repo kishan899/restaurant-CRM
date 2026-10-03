@@ -8,6 +8,8 @@ import RestaurantProfile from './pages/dashboard/RestaurantProfile'
 import CategoriesPage    from './pages/dashboard/CategoriesPage'
 import MenuItemsPage     from './pages/dashboard/MenuItemsPage'
 import TablesPage        from './pages/dashboard/TablesPage'
+import OrdersPage        from './pages/dashboard/OrdersPage'
+import MenuThemePage     from './pages/dashboard/MenuThemePage'
 import Spinner from './components/ui/Spinner'
 
 const ProtectedRoute = ({ children }) => {
@@ -36,6 +38,8 @@ export default function App() {
           <Route path="menu/categories"        element={<CategoriesPage />} />
           <Route path="menu/categories/:id/items" element={<MenuItemsPage />} />
           <Route path="tables"                 element={<TablesPage />} />
+          <Route path="orders"                 element={<OrdersPage />} />
+          <Route path="menu-appearance"        element={<MenuThemePage />} />
         </Route>
 
         {/* Catch-all */}
