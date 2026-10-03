@@ -1,0 +1,72 @@
+.owner-mobile-nav { display: none; }
+
+@media (max-width: 1023px) {
+  .owner-mobile-nav {
+    position: fixed;
+    z-index: 40;
+    inset: auto 0 0;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    min-height: 62px;
+    padding: 5px 4px max(7px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-border);
+    background: var(--color-surface);
+    box-shadow: 0 -8px 24px rgb(15 23 42 / 0.07);
+  }
+
+  .owner-mobile-link {
+    display: flex;
+    min-width: 0;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    padding: 5px 1px 2px;
+    border-radius: 10px;
+    color: var(--color-muted);
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .owner-mobile-link span {
+    max-width: 100%;
+    overflow: hidden;
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 1.1;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .owner-mobile-link.is-active { color: var(--color-primary); }
+  .owner-mobile-link.is-active svg { stroke-width: 2.4; }
+  .dashboard-content { overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+}
+
+@media (max-width: 380px) {
+  .owner-mobile-nav { padding-right: 2px; padding-left: 2px; }
+  .owner-mobile-link span { font-size: 8px; }
+  .owner-mobile-link svg { width: 18px; height: 18px; }
+}
+
+@media (max-width: 640px) {
+  .category-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px !important;
+  }
+
+  .category-row-name { flex: 1 1 calc(100% - 76px); }
+  .category-row-actions { flex: 1 1 calc(100% - 34px); justify-content: flex-end; margin-left: 34px; }
+  .category-row-actions > button { min-height: 36px; }
+  .category-page-header { flex-direction: column; align-items: stretch; gap: 12px; }
+  .category-page-header > button { align-self: flex-start; }
+  .qr-card-controls > button { min-height: 40px; padding-right: 8px; padding-left: 8px; font-size: 11px; }
+  .menu-items-page-header { align-items: stretch; flex-direction: column; gap: 12px; }
+  .menu-items-page-header > button { align-self: flex-start; }
+  .dashboard-range-presets { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .dashboard-range-presets::-webkit-scrollbar { display: none; }
+  .dashboard-range-dates input { width: 96px; }
+}

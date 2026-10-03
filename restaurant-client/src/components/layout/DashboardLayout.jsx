@@ -2,19 +2,21 @@ import { Outlet } from 'react-router-dom'
 import Sidebar from './Sidebar'
 import Topbar from './Topbar'
 import { useState } from 'react'
+import './responsive-layout.css'
 
 export default function DashboardLayout() {
   const [collapsed, setCollapsed] = useState(false)
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ backgroundColor: 'var(--color-bg)' }}>
+    <div className="dashboard-frame flex h-[100dvh] overflow-hidden" style={{ backgroundColor: 'var(--color-bg)' }}>
       <Sidebar collapsed={collapsed} />
-      <div className="flex flex-col flex-1 overflow-hidden">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Topbar onToggle={() => setCollapsed(p => !p)} collapsed={collapsed} />
-        <main className="flex-1 overflow-y-auto p-6">
+        <main className="dashboard-content min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-3 py-4 pb-24 sm:px-4 sm:py-5 lg:p-6">
           <Outlet />
         </main>
       </div>
+      <Sidebar.MobileNav />
     </div>
   )
 }

@@ -13,7 +13,7 @@ const links = [
 export default function Sidebar({ collapsed }) {
   return (
     <aside
-      className="flex flex-col shrink-0 transition-all duration-300 border-r"
+      className="owner-sidebar hidden lg:flex flex-col shrink-0 transition-all duration-300 border-r"
       style={{
         width: collapsed ? '64px' : '232px',
         backgroundColor: 'var(--color-surface)',
@@ -68,4 +68,15 @@ export default function Sidebar({ collapsed }) {
       )}
     </aside>
   )
+}
+
+Sidebar.MobileNav = function MobileNav() {
+  return <nav className="owner-mobile-nav" aria-label="Main navigation">
+    {links.map(({ to, icon: Icon, label }) => (
+      <NavLink key={to} to={to} end={to === '/dashboard'} title={label} aria-label={label} className={({ isActive }) => `owner-mobile-link${isActive ? ' is-active' : ''}`}>
+        <Icon size={19} strokeWidth={2} />
+        <span>{({ 'Menu & Categories': 'Menu', 'QR Management': 'Tables', 'Menu appearance': 'Themes' })[label] || label}</span>
+      </NavLink>
+    ))}
+  </nav>
 }

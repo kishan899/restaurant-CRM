@@ -22,9 +22,9 @@ function CategoryRow({ cat, depth = 0, onEdit, onDelete, onAddSub, onViewItems }
   return (
     <>
       <div
-        className="group flex items-center gap-3 py-3 pr-4 border-b transition-colors"
+        className="category-row group flex items-center gap-3 py-3 pr-4 border-b transition-colors"
         style={{
-          paddingLeft: `${16 + indentPx}px`,
+          paddingLeft: `${Math.min(16 + indentPx, 48)}px`,
           borderColor: 'var(--color-border)',
           backgroundColor: depth > 0 ? 'var(--color-surface-2)' : 'var(--color-surface)',
         }}
@@ -57,7 +57,7 @@ function CategoryRow({ cat, depth = 0, onEdit, onDelete, onAddSub, onViewItems }
         )}
 
         {/* Name + meta */}
-        <div className="flex-1 min-w-0">
+        <div className="category-row-name flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span
               className="text-sm font-semibold truncate"
@@ -87,7 +87,7 @@ function CategoryRow({ cat, depth = 0, onEdit, onDelete, onAddSub, onViewItems }
         )}
 
         {/* Action buttons — always visible */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="category-row-actions flex items-center gap-1.5 shrink-0">
           {depth === 0 && (
             <button
               onClick={() => onAddSub(cat)}
@@ -196,10 +196,10 @@ export default function CategoriesPage() {
   const total = countAll(categories)
 
   return (
-    <div className="max-w-3xl mx-auto flex flex-col gap-5">
+    <div className="category-page max-w-3xl mx-auto flex flex-col gap-5">
 
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="category-page-header flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold" style={{ color: 'var(--color-text)' }}>
             Menu Categories

@@ -17,7 +17,7 @@ export default function Modal({ open, onClose, title, children, maxWidth = 'max-
       onClick={onClose}
     >
       <div
-        className={`relative w-full ${maxWidth} rounded-2xl border bg-white p-6`}
+        className={`relative max-h-[calc(100dvh-2rem)] w-full overflow-y-auto ${maxWidth} rounded-2xl border bg-white p-4 sm:p-6`}
         style={{ borderColor: 'var(--color-border)', boxShadow: '0 20px 60px rgba(0,0,0,0.15)' }}
         onClick={(e) => e.stopPropagation()}
       >

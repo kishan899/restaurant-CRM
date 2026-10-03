@@ -59,7 +59,7 @@ export default function MenuItemsPage() {
   return (
     <div className="max-w-4xl mx-auto flex flex-col gap-5">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="menu-items-page-header flex items-center justify-between">
         <div>
           <Link to="/dashboard/menu/categories" className="inline-flex items-center gap-1 text-xs mb-2 transition-colors hover:opacity-70" style={{ color: 'var(--color-muted)' }}>
             <ChevronLeft size={14} /> Back to Categories

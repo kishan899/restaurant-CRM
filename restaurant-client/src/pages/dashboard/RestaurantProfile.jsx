@@ -172,7 +172,7 @@ export default function RestaurantProfile() {
             <MapPin size={12} /> Address
           </p>
           <Input label="Street" placeholder="123 Main Street" {...register('address.street')} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Area / Locality" placeholder="Bandra West" {...register('address.area')} />
             <Input label="City" placeholder="Mumbai" {...register('address.city')} />
           </div>
@@ -183,7 +183,7 @@ export default function RestaurantProfile() {
           <p className="text-xs font-bold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--color-primary)' }}>
             <Clock size={12} /> Hours & Contact
           </p>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <Input label="Opening time" type="time" {...register('openingHours.open')} />
             <Input label="Closing time" type="time" {...register('openingHours.close')} />
           </div>

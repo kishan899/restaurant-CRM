@@ -15,7 +15,7 @@ export default function Topbar({ onToggle }) {
 
   return (
     <header
-      className="flex items-center justify-between px-5 h-14 border-b shrink-0"
+      className="flex items-center justify-between px-3 sm:px-5 h-14 border-b shrink-0"
       style={{
         backgroundColor: 'var(--color-surface)',
         borderColor: 'var(--color-border)',
@@ -24,7 +24,7 @@ export default function Topbar({ onToggle }) {
     >
       <button
         onClick={onToggle}
-        className="p-1.5 rounded-lg transition-colors hover:bg-slate-100"
+        className="hidden lg:block p-1.5 rounded-lg transition-colors hover:bg-slate-100"
         style={{ color: 'var(--color-muted)' }}
       >
         <Menu size={18} />

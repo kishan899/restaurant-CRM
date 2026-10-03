@@ -97,7 +97,7 @@ export default function MenuItemForm({ editData, categoryId, onSuccess, onCancel
         />
       </div>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <Input label="Price (₹)" type="number" placeholder="0.00" step="0.01" min="0"
           error={errors.price?.message}
           {...register('price', { required: 'Price is required' })} />
