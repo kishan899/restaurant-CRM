@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import morgan from 'morgan';
@@ -56,7 +57,12 @@ if (process.env.NODE_ENV !== 'test') app.use(morgan('dev'));
 
 // ─── Health Check ──────────────────────────────────────────────────────────────
 app.get('/health', (_req, res) => {
-  res.status(200).json({ success: true, message: 'Server is healthy 🟢' });
+  const databaseReady = mongoose.connection.readyState === 1;
+  res.status(databaseReady ? 200 : 503).json({
+    success: databaseReady,
+    server: 'up',
+    database: databaseReady ? 'connected' : 'disconnected',
+  });
 });
 
 // ─── API Routes ────────────────────────────────────────────────────────────────

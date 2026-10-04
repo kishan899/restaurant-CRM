@@ -3,6 +3,8 @@ import { useAuth } from './context/AuthContext'
 import DashboardLayout from './components/layout/DashboardLayout'
 import LoginPage         from './pages/auth/LoginPage'
 import RegisterPage      from './pages/auth/RegisterPage'
+import ForgotPasswordPage from './pages/auth/ForgotPasswordPage'
+import ResetPasswordPage from './pages/auth/ResetPasswordPage'
 import DashboardHome     from './pages/dashboard/DashboardHome'
 import RestaurantProfile from './pages/dashboard/RestaurantProfile'
 import CategoriesPage    from './pages/dashboard/CategoriesPage'
@@ -31,6 +33,8 @@ export default function App() {
         {/* Guest routes */}
         <Route path="/login"    element={<GuestRoute><LoginPage /></GuestRoute>} />
         <Route path="/register" element={<GuestRoute><RegisterPage /></GuestRoute>} />
+        <Route path="/forgot-password" element={<GuestRoute><ForgotPasswordPage /></GuestRoute>} />
+        <Route path="/reset-password/:token" element={<GuestRoute><ResetPasswordPage /></GuestRoute>} />
         {/* Protected dashboard */}
         <Route path="/dashboard" element={<ProtectedRoute><DashboardLayout /></ProtectedRoute>}>
           <Route index                         element={<DashboardHome />} />

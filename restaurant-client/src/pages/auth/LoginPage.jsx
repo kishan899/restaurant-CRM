@@ -87,6 +87,11 @@ export default function LoginPage() {
               error={errors.password?.message}
               {...register('password', { required: 'Password is required' })}
             />
+            <div className="-mt-2 text-right">
+              <Link to="/forgot-password" className="text-sm font-semibold" style={{ color: 'var(--color-primary)' }}>
+                Forgot password?
+              </Link>
+            </div>
             <Button type="submit" loading={loading} className="w-full mt-1" size="lg">
               Sign In
             </Button>

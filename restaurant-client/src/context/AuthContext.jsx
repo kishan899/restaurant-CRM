@@ -5,14 +5,21 @@ const AuthContext = createContext(null)
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser]       = useState(() => JSON.parse(localStorage.getItem('user') || 'null'))
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('token')))
 
   useEffect(() => {
     const token = localStorage.getItem('token')
-    if (!token) { setLoading(false); return }
+    if (!token) return
     getMe()
       .then((res) => { setUser(res.data.data.user); localStorage.setItem('user', JSON.stringify(res.data.data.user)) })
-      .catch(() => { localStorage.removeItem('token'); localStorage.removeItem('user'); setUser(null) })
+      .catch((error) => {
+        // Transient network/server failures must not erase a valid saved session.
+        if (error.response?.status === 401) {
+          localStorage.removeItem('token')
+          localStorage.removeItem('user')
+          setUser(null)
+        }
+      })
       .finally(() => setLoading(false))
   }, [])
 
