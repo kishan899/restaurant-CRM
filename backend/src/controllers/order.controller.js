@@ -31,7 +31,7 @@ const getNextOrderNumber = async (restaurantId) => {
   }
 
   if (!counter) throw new Error('Could not allocate an order number.');
-  return String(counter.sequence);
+  return `#${counter.sequence}`;
 };
 
 export const createPublicOrder = async (req, res, next) => {
