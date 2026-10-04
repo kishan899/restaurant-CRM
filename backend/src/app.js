@@ -25,10 +25,13 @@ app.use(helmet());
 // ─── Rate Limiting ─────────────────────────────────────────────────────────────
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  // Order lists are intentionally polled every 15 seconds by the CRM and guest app.
+  // Do not count those background refreshes against the general per-IP allowance.
+  skip: (req) => req.method === 'GET' && /^\/api\/v1\/orders(?:\/guest)?\/?$/.test(req.originalUrl.split('?')[0]),
+  max: 1000,
   standardHeaders: true,
   legacyHeaders: false,
-  message: { success: false, message: 'Too many requests, please try again later.' },
+  message: { success: false, message: 'Request limit reached. Please wait a little and try again.' },
 });
 app.use('/api', limiter);
 
