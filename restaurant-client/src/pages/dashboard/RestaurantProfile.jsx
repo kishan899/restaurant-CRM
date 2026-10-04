@@ -30,10 +30,10 @@ export default function RestaurantProfile() {
         setSelectedCuisines(r.cuisineType || [])
         reset({
           name: r.name, description: r.description,
-          'address.street': r.address?.street, 'address.area': r.address?.area, 'address.city': r.address?.city,
+          address: { street: r.address?.street || '', area: r.address?.area || '', city: r.address?.city || '' },
           contact: r.contact,
-          'openingHours.open': r.openingHours?.open, 'openingHours.close': r.openingHours?.close,
-          'socialLinks.instagram': r.socialLinks?.instagram, 'socialLinks.facebook': r.socialLinks?.facebook, 'socialLinks.website': r.socialLinks?.website,
+          openingHours: { open: r.openingHours?.open || '', close: r.openingHours?.close || '' },
+          socialLinks: { instagram: r.socialLinks?.instagram || '', facebook: r.socialLinks?.facebook || '', website: r.socialLinks?.website || '' },
         })
       })
       .catch(() => toast.error('Failed to load restaurant'))
@@ -45,10 +45,10 @@ export default function RestaurantProfile() {
     try {
       const payload = {
         name: data.name, description: data.description, cuisineType: selectedCuisines,
-        address: { street: data['address.street'], area: data['address.area'], city: data['address.city'] },
+        address: { street: data.address?.street || '', area: data.address?.area || '', city: data.address?.city || '' },
         contact: data.contact,
-        openingHours: { open: data['openingHours.open'], close: data['openingHours.close'] },
-        socialLinks: { instagram: data['socialLinks.instagram'], facebook: data['socialLinks.facebook'], website: data['socialLinks.website'] },
+        openingHours: { open: data.openingHours?.open || '', close: data.openingHours?.close || '' },
+        socialLinks: { instagram: data.socialLinks?.instagram || '', facebook: data.socialLinks?.facebook || '', website: data.socialLinks?.website || '' },
       }
       const res = await updateMyRestaurant(payload)
       setRestaurant(res.data.data.restaurant)
