@@ -1,9 +1,38 @@
 import mongoose from 'mongoose';
 import Order from '../models/order.model.js';
+import OrderCounter from '../models/orderCounter.model.js';
 import Restaurant from '../models/restaurant.model.js';
 import MenuItem from '../models/menuItem.model.js';
 import Table from '../models/table.model.js';
 import { verifyToken } from '../utils/jwt.utils.js';
+
+const getNextOrderNumber = async (restaurantId) => {
+  let counter = await OrderCounter.findOneAndUpdate(
+    { _id: restaurantId },
+    { $inc: { sequence: 1 } },
+    { new: true },
+  );
+
+  if (!counter) {
+    // Start after existing orders when this feature is first enabled for a restaurant.
+    const existingOrders = await Order.countDocuments({ restaurant: restaurantId });
+    try {
+      await OrderCounter.create({ _id: restaurantId, sequence: 1000 + existingOrders });
+    } catch (error) {
+      // Another simultaneous first order may have initialized this restaurant's counter.
+      if (error.code !== 11000) throw error;
+    }
+
+    counter = await OrderCounter.findOneAndUpdate(
+      { _id: restaurantId },
+      { $inc: { sequence: 1 } },
+      { new: true },
+    );
+  }
+
+  if (!counter) throw new Error('Could not allocate an order number.');
+  return String(counter.sequence);
+};
 
 export const createPublicOrder = async (req, res, next) => {
   try {
@@ -51,7 +80,8 @@ export const createPublicOrder = async (req, res, next) => {
       normalized.push({ menuItem: item._id, name: item.name, quantity: qty, unitPrice: item.price });
     }
     const subtotal = normalized.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
-    const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderNumber: `#${Date.now().toString().slice(-6)}`, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
+    const orderNumber = await getNextOrderNumber(restaurant._id);
+    const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderNumber, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
     res.status(201).json({ success: true, data: { order: { _id: order._id, orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal } } });
   } catch (err) { next(err); }
 };
@@ -82,10 +112,12 @@ export const listOrders = async (req, res, next) => {
 export const getOrderAnalytics = async (req, res, next) => {
   try {
     const { from, to, timezone = 'UTC' } = req.query;
+    // Some phones report legacy IANA aliases accepted by Intl but rejected by MongoDB's ICU data.
+    const mongoTimezone = timezone === 'Asia/Calcutta' ? 'Asia/Kolkata' : timezone;
     const fromDate = new Date(`${from}T00:00:00.000Z`);
     const throughDate = new Date(`${to}T00:00:00.000Z`);
     let validTimezone = true;
-    try { new Intl.DateTimeFormat('en-US', { timeZone: timezone }).format(); } catch { validTimezone = false; }
+    try { new Intl.DateTimeFormat('en-US', { timeZone: mongoTimezone }).format(); } catch { validTimezone = false; }
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from || '') || !/^\d{4}-\d{2}-\d{2}$/.test(to || '') || Number.isNaN(fromDate.getTime()) || Number.isNaN(throughDate.getTime()) || fromDate.toISOString().slice(0, 10) !== from || throughDate.toISOString().slice(0, 10) !== to || !validTimezone || fromDate > throughDate || throughDate - fromDate > 366 * 24 * 60 * 60 * 1000) {
       return res.status(400).json({ success: false, message: 'Choose a valid date range of up to one year.' });
     }
@@ -94,7 +126,7 @@ export const getOrderAnalytics = async (req, res, next) => {
       const target = Date.UTC(year, month - 1, day);
       let timestamp = target;
       for (let iteration = 0; iteration < 2; iteration += 1) {
-        const parts = new Intl.DateTimeFormat('en-US', { timeZone: timezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(timestamp);
+        const parts = new Intl.DateTimeFormat('en-US', { timeZone: mongoTimezone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(timestamp);
         const values = Object.fromEntries(parts.map(part => [part.type, Number(part.value)]));
         const represented = Date.UTC(values.year, values.month - 1, values.day, values.hour, values.minute, values.second);
         timestamp += target - represented;
@@ -123,7 +155,7 @@ export const getOrderAnalytics = async (req, res, next) => {
         ],
         daily: [
           { $group: {
-            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone } },
+            _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: mongoTimezone } },
             orders: { $sum: 1 },
             revenue: { $sum: { $cond: [{ $ne: ['$status', 'cancelled'] }, '$subtotal', 0] } },
           } },
