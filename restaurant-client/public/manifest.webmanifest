@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "DineDesk Restaurant",
+  "short_name": "DineDesk",
+  "description": "Restaurant orders and menu management for DineDesk owners.",
+  "start_url": "/dashboard/orders",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f8f6f2",
+  "theme_color": "#f8f6f2",
+  "icons": [
+    {
+      "src": "/DineDesk.png",
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

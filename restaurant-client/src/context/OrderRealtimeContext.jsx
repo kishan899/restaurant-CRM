@@ -43,10 +43,6 @@ export const OrderRealtimeProvider = ({ children }) => {
     let unsubscribePush
     let disposed = false
     subscribeToForegroundPush(async (payload) => {
-      if (payload.data?.type === 'push-test') {
-        toast.success('Test push reached this browser.')
-        return
-      }
       if (payload.data?.type === 'new-order') {
         try {
           const response = await getOrders()
@@ -59,12 +55,7 @@ export const OrderRealtimeProvider = ({ children }) => {
     }).then((unsubscribe) => {
       if (disposed) unsubscribe()
       else unsubscribePush = unsubscribe
-    }).catch((error) => {
-      console.warn('[push-debug] Foreground messaging listener could not start.', {
-        code: error.code,
-        message: error.message,
-      })
-    })
+    }).catch(() => {})
 
     return () => {
       disposed = true

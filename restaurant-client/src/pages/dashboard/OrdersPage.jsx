@@ -7,8 +7,7 @@ import Card from '../../components/ui/Card'
 import Spinner from '../../components/ui/Spinner'
 import OrderBill from '../../components/restaurant/OrderBill'
 import useOrderRealtime from '../../hooks/useOrderRealtime'
-import { enablePushNotifications, getPushDiagnostics } from '../../services/pushNotifications'
-import { sendPushTest } from '../../api/notification.api'
+import { enablePushNotifications } from '../../services/pushNotifications'
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0)
 const steps = { new: 'Accept order', preparing: 'Mark ready', ready: 'Complete order' }
@@ -26,8 +25,6 @@ export default function OrdersPage() {
   const [printingOrder, setPrintingOrder] = useState(null)
   const [pushEnabled, setPushEnabled] = useState(false)
   const [pushLoading, setPushLoading] = useState(false)
-  const [pushTestLoading, setPushTestLoading] = useState(false)
-  const [pushDiagnostics, setPushDiagnostics] = useState(null)
   const { socket, connected, receiveNewOrder } = useOrderRealtime()
   const requestVersion = useRef(0)
   const knownOrderIds = useRef(null)
@@ -61,7 +58,6 @@ export default function OrdersPage() {
   useEffect(() => {
     const initialLoad = window.setTimeout(load, 0)
     getMyRestaurant().then(({ data }) => setRestaurant(data.data.restaurant)).catch(() => {})
-    getPushDiagnostics().then(setPushDiagnostics).catch(error => console.warn('[push-debug] Could not load diagnostics.', error.response?.data?.message || error.message))
     return () => { window.clearTimeout(initialLoad); requestVersion.current += 1 }
   }, [load])
 
@@ -94,35 +90,11 @@ export default function OrdersPage() {
     try {
       await enablePushNotifications()
       setPushEnabled(true)
-      getPushDiagnostics().then(setPushDiagnostics).catch(() => {})
       toast.success('Push order alerts are enabled on this device.')
     } catch (error) {
-      console.error('[push-debug] Push registration failed.', {
-        code: error.code,
-        status: error.response?.status,
-        message: error.response?.data?.message || error.message,
-      })
       toast.error(error.response?.data?.message || error.message || 'Could not enable push notifications.')
     } finally {
       setPushLoading(false)
-    }
-  }
-
-  const testPush = async () => {
-    setPushTestLoading(true)
-    try {
-      const { data } = await sendPushTest()
-      console.info('[push-debug] Backend accepted test push.', data.data?.result)
-      toast.success('Test push sent. Check this device and backend logs.')
-    } catch (error) {
-      const result = error.response?.data?.data?.result
-      console.error('[push-debug] Test push failed.', { status: error.response?.status, result, message: error.response?.data?.message || error.message })
-      toast.error(result?.failureCodes?.length
-        ? `Push failed: ${result.failureCodes.join(', ')}`
-        : error.response?.data?.message || error.message || 'Test push failed.')
-      getPushDiagnostics().then(setPushDiagnostics).catch(() => {})
-    } finally {
-      setPushTestLoading(false)
     }
   }
 
@@ -152,9 +124,7 @@ export default function OrdersPage() {
   if (loading) return <div className="flex h-64 items-center justify-center"><Spinner size="lg" /></div>
 
   return <div className="mx-auto flex max-w-5xl flex-col gap-6">
-    <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-600">LIVE SERVICE</p><h1 className="mt-1 text-2xl font-bold" style={{ color: 'var(--color-text)' }}>Orders <span className="ml-1 text-base font-medium text-slate-400">{active.length} active</span></h1><p className="mt-1 text-sm" style={{ color: 'var(--color-muted)' }}>{connectionError || `${connected ? 'Live connection active' : 'Reconnecting · automatic refresh enabled'}${lastUpdated ? ` · Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}`}</p></div><div className="flex flex-wrap gap-2"><button onClick={enablePush} disabled={pushEnabled || pushLoading} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-60" style={{ borderColor: 'var(--color-border-2)', color: 'var(--color-text-2)' }}><BellRing size={15} />{pushLoading ? 'Enabling…' : pushEnabled ? 'Push alerts on' : 'Enable push alerts'}</button><button onClick={testPush} disabled={pushTestLoading} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-60" style={{ borderColor: 'var(--color-border-2)', color: 'var(--color-text-2)' }}><BellRing size={15} />{pushTestLoading ? 'Testing…' : 'Test push'}</button><button onClick={() => load({ manual: true })} disabled={refreshing} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-60" style={{ borderColor: 'var(--color-border-2)', color: 'var(--color-text-2)' }}><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Refresh</button></div></header>
-
-    {pushDiagnostics && <p className="-mt-4 text-xs" style={{ color: 'var(--color-muted)' }}>Push debug · permission: {pushDiagnostics.browserPermission} · saved devices: {pushDiagnostics.tokenCount} · server config: {pushDiagnostics.configured ? 'ready' : `missing ${pushDiagnostics.missingKeys.join(', ')}`} · project match: {pushDiagnostics.projectMatches ? 'yes' : 'no'} · CRM HTTPS URL: {pushDiagnostics.appUrlValid ? 'valid' : 'invalid'}</p>}
+    <header className="flex flex-wrap items-end justify-between gap-3"><div><p className="text-xs font-bold uppercase tracking-widest text-orange-600">LIVE SERVICE</p><h1 className="mt-1 text-2xl font-bold" style={{ color: 'var(--color-text)' }}>Orders <span className="ml-1 text-base font-medium text-slate-400">{active.length} active</span></h1><p className="mt-1 text-sm" style={{ color: 'var(--color-muted)' }}>{connectionError || `${connected ? 'Live connection active' : 'Reconnecting · automatic refresh enabled'}${lastUpdated ? ` · Updated ${lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}` : ''}`}</p></div><div className="flex flex-wrap gap-2"><button onClick={enablePush} disabled={pushEnabled || pushLoading} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-60" style={{ borderColor: 'var(--color-border-2)', color: 'var(--color-text-2)' }}><BellRing size={15} />{pushLoading ? 'Enabling…' : pushEnabled ? 'Push alerts on' : 'Enable push alerts'}</button><button onClick={() => load({ manual: true })} disabled={refreshing} className="flex items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:opacity-60" style={{ borderColor: 'var(--color-border-2)', color: 'var(--color-text-2)' }}><RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} /> Refresh</button></div></header>
 
     {!orders.length ? <Card className="flex min-h-72 flex-col items-center justify-center p-8 text-center"><span className="mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-orange-50 text-orange-600"><UtensilsCrossed size={24} /></span><h2 className="font-semibold" style={{ color: 'var(--color-text)' }}>Ready when the first order arrives</h2><p className="mt-1 max-w-sm text-sm" style={{ color: 'var(--color-muted)' }}>Guests can scan a table QR, browse your menu and send orders straight here.</p></Card> : <div className="grid gap-4 lg:grid-cols-2">{orders.map(order => {
       const [bg, fg] = statusColor[order.status] || statusColor.new
