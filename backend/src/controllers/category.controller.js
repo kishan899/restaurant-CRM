@@ -39,12 +39,16 @@ export const createCategory = async (req, res, next) => {
       }
     }
 
+    const lastSibling = await Category.findOne({ restaurant: req.user.restaurant, parent: parent || null })
+      .sort({ sortOrder: -1, createdAt: -1 })
+      .select('sortOrder');
+
     const category = await Category.create({
       restaurant: req.user.restaurant,
       name,
       description,
       parent: parent || null,
-      sortOrder: sortOrder || 0,
+      sortOrder: sortOrder === undefined ? (lastSibling?.sortOrder ?? -1) + 1 : Number(sortOrder),
     });
 
     // Handle optional image upload
@@ -78,10 +82,21 @@ export const updateCategory = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'A category cannot be its own parent.' });
     }
 
+    const previousParentId = category.parent?.toString() || null;
+    const nextParentId = parent !== undefined ? (parent || null) : previousParentId;
+
     if (name !== undefined) category.name = name;
     if (description !== undefined) category.description = description;
     if (parent !== undefined) category.parent = parent || null;
     if (sortOrder !== undefined) category.sortOrder = sortOrder;
+    else if (nextParentId !== previousParentId) {
+      const lastSibling = await Category.findOne({
+        restaurant: req.user.restaurant,
+        parent: nextParentId,
+        _id: { $ne: category._id },
+      }).sort({ sortOrder: -1, createdAt: -1 }).select('sortOrder');
+      category.sortOrder = (lastSibling?.sortOrder ?? -1) + 1;
+    }
     if (isActive !== undefined) category.isActive = isActive;
 
     // Handle image replacement
@@ -160,6 +175,44 @@ export const reorderCategory = async (req, res, next) => {
     }
 
     res.status(200).json({ success: true, data: { category } });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// PATCH /api/v1/categories/reorder — persist the complete order of one sibling group
+export const reorderCategories = async (req, res, next) => {
+  try {
+    const { categoryIds, parentId = null } = req.body;
+    if (!Array.isArray(categoryIds) || categoryIds.some((id) => !id) || new Set(categoryIds).size !== categoryIds.length) {
+      return res.status(400).json({ success: false, message: 'A unique categoryIds list is required.' });
+    }
+
+    if (parentId) {
+      const parentExists = await Category.exists({ _id: parentId, restaurant: req.user.restaurant });
+      if (!parentExists) return res.status(400).json({ success: false, message: 'Parent category not found.' });
+    }
+
+    const siblings = await Category.find({
+      restaurant: req.user.restaurant,
+      parent: parentId || null,
+      _id: { $in: categoryIds },
+    }).select('_id');
+
+    if (siblings.length !== categoryIds.length) {
+      return res.status(400).json({ success: false, message: 'Categories must belong to the same menu level.' });
+    }
+
+    const siblingCount = await Category.countDocuments({ restaurant: req.user.restaurant, parent: parentId || null });
+    if (siblingCount !== categoryIds.length) {
+      return res.status(400).json({ success: false, message: 'Include every sibling category when saving the order.' });
+    }
+
+    await Category.bulkWrite(categoryIds.map((id, sortOrder) => ({
+      updateOne: { filter: { _id: id, restaurant: req.user.restaurant }, update: { $set: { sortOrder } } },
+    })));
+
+    res.status(200).json({ success: true, data: { categoryIds } });
   } catch (err) {
     next(err);
   }

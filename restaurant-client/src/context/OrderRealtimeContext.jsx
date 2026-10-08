@@ -3,7 +3,7 @@ import toast from 'react-hot-toast'
 import OrderRealtimeContext from './realtimeContextStore'
 import { getOrders, updateOrderStatus } from '../api/order.api'
 import { connectOrdersSocket } from '../services/ordersSocket'
-import { playOrderBuzzer, unlockOrderBuzzer } from '../services/orderBuzzer'
+import { startOrderBuzzer, stopOrderBuzzer, unlockOrderBuzzer } from '../services/orderBuzzer'
 import { subscribeToForegroundPush } from '../services/pushNotifications'
 
 export const OrderRealtimeProvider = ({ children }) => {
@@ -12,14 +12,20 @@ export const OrderRealtimeProvider = ({ children }) => {
   const [socket, setSocket] = useState(null)
   const knownAlerts = useRef(new Set())
   const knownDatabaseOrders = useRef(null)
+  const hasPendingOrders = incomingOrders.length > 0
 
   const receiveNewOrder = useCallback((order) => {
     if (!order?._id || knownAlerts.current.has(order._id)) return
     knownAlerts.current.add(order._id)
     setIncomingOrders((current) => [...current, order])
-    void playOrderBuzzer()
     toast.success(`New order ${order.orderNumber}`)
   }, [])
+
+  useEffect(() => {
+    if (hasPendingOrders) startOrderBuzzer()
+    else stopOrderBuzzer()
+    return stopOrderBuzzer
+  }, [hasPendingOrders])
 
   useEffect(() => {
     const unlockAudio = () => { void unlockOrderBuzzer() }

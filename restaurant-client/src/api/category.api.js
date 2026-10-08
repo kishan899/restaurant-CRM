@@ -17,3 +17,5 @@ export const updateCategory = (id, data) => {
 
 export const deleteCategory   = (id)       => api.delete(`/categories/${id}`)
 export const reorderCategory  = (id, sortOrder) => api.patch(`/categories/${id}/reorder`, { sortOrder })
+export const reorderCategories = (categoryIds, parentId = null) =>
+  api.patch('/categories/reorder', { categoryIds, parentId })

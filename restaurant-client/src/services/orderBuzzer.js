@@ -1,17 +1,9 @@
 let audioContext
+let orderAudio
+let fallbackTimer
+let buzzerActive = false
 
-export const unlockOrderBuzzer = async () => {
-  const AudioContextClass = window.AudioContext || window.webkitAudioContext
-  if (!AudioContextClass) return
-  try {
-    audioContext ||= new AudioContextClass()
-    if (audioContext.state === 'suspended') await audioContext.resume()
-  } catch {
-    // Keep the app usable when a browser does not allow audio output.
-  }
-}
-
-export const playOrderBuzzer = async () => {
+const playFallbackTone = async () => {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext
   if (!AudioContextClass) return
 
@@ -36,5 +28,47 @@ export const playOrderBuzzer = async () => {
     })
   } catch {
     // Browser audio permissions can be unavailable until the owner interacts with the page.
+  }
+}
+
+export const unlockOrderBuzzer = async () => {
+  const AudioContextClass = window.AudioContext || window.webkitAudioContext
+  if (!AudioContextClass) return
+  try {
+    audioContext ||= new AudioContextClass()
+    if (audioContext.state === 'suspended') await audioContext.resume()
+  } catch {
+    // Keep the app usable when a browser does not allow audio output.
+  }
+}
+
+export const startOrderBuzzer = () => {
+  if (buzzerActive) return
+  buzzerActive = true
+
+  orderAudio ||= new Audio('/order-notification.mpeg')
+  orderAudio.loop = true
+  orderAudio.volume = 1
+  orderAudio.currentTime = 0
+
+  const useFallbackTone = () => {
+    if (!buzzerActive || fallbackTimer) return
+    void playFallbackTone()
+    fallbackTimer = window.setInterval(() => {
+      if (buzzerActive) void playFallbackTone()
+    }, 2200)
+  }
+
+  orderAudio.onerror = useFallbackTone
+  orderAudio.play().catch(useFallbackTone)
+}
+
+export const stopOrderBuzzer = () => {
+  buzzerActive = false
+  if (fallbackTimer) window.clearInterval(fallbackTimer)
+  fallbackTimer = null
+  if (orderAudio) {
+    orderAudio.pause()
+    orderAudio.currentTime = 0
   }
 }

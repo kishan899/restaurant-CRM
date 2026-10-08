@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { getCategories, deleteCategory } from '../../api/category.api'
+import { getCategories, deleteCategory, reorderCategories } from '../../api/category.api'
 import Button from '../../components/ui/Button'
 import Spinner from '../../components/ui/Spinner'
 import Modal from '../../components/ui/Modal'
@@ -9,26 +9,53 @@ import CategoryForm from '../../components/categories/CategoryForm'
 import toast from 'react-hot-toast'
 import {
   Plus, Pencil, Trash2, UtensilsCrossed,
-  ChevronDown, ChevronRight, Tag, LayoutList,
+  ChevronDown, ChevronRight, Tag, LayoutList, GripVertical, ArrowUp, ArrowDown,
 } from 'lucide-react'
 
 // ─── Single category row ──────────────────────────────────────────────────────
-function CategoryRow({ cat, depth = 0, onEdit, onDelete, onAddSub, onViewItems }) {
+function CategoryRow({ cat, depth = 0, parentId = null, siblings = [], onEdit, onDelete, onAddSub, onViewItems, onReorder }) {
   const [expanded, setExpanded] = useState(true)
   const hasChildren = cat.children?.length > 0
-
+  const siblingIndex = siblings.findIndex(item => item._id === cat._id)
   const indentPx = depth * 28
 
   return (
     <>
       <div
         className="category-row group flex items-center gap-3 py-3 pr-4 border-b transition-colors"
+        onDragOver={event => event.preventDefault()}
+        onDrop={event => {
+          event.preventDefault()
+          const draggedId = event.dataTransfer.getData('text/plain')
+          const sourceIndex = siblings.findIndex(item => item._id === draggedId)
+          if (sourceIndex >= 0 && siblingIndex >= 0 && sourceIndex !== siblingIndex) onReorder(parentId, sourceIndex, siblingIndex)
+        }}
         style={{
           paddingLeft: `${Math.min(16 + indentPx, 48)}px`,
           borderColor: 'var(--color-border)',
           backgroundColor: depth > 0 ? 'var(--color-surface-2)' : 'var(--color-surface)',
         }}
       >
+        <div className="flex items-center gap-0.5 shrink-0" aria-label={`Reorder ${cat.name}`}>
+          <button
+            type="button"
+            draggable
+            onDragStart={event => {
+              event.dataTransfer.setData('text/plain', cat._id)
+              event.dataTransfer.effectAllowed = 'move'
+            }}
+            title="Drag to reorder"
+            aria-label={`Drag ${cat.name} to reorder`}
+            className="w-6 h-8 flex items-center justify-center rounded cursor-grab active:cursor-grabbing"
+            style={{ color: 'var(--color-muted)', touchAction: 'none' }}
+          >
+            <GripVertical size={15} />
+          </button>
+          <div className="flex flex-col">
+            <button type="button" onClick={() => onReorder(parentId, siblingIndex, siblingIndex - 1)} disabled={siblingIndex <= 0} title="Move up" aria-label={`Move ${cat.name} up`} className="category-order-button w-5 h-4 flex items-center justify-center rounded disabled:opacity-30" style={{ color: 'var(--color-muted)' }}><ArrowUp size={12} /></button>
+            <button type="button" onClick={() => onReorder(parentId, siblingIndex, siblingIndex + 1)} disabled={siblingIndex < 0 || siblingIndex >= siblings.length - 1} title="Move down" aria-label={`Move ${cat.name} down`} className="category-order-button w-5 h-4 flex items-center justify-center rounded disabled:opacity-30" style={{ color: 'var(--color-muted)' }}><ArrowDown size={12} /></button>
+          </div>
+        </div>
         {/* Expand toggle or spacer */}
         <button
           onClick={() => setExpanded(p => !p)}
@@ -142,10 +169,13 @@ function CategoryRow({ cat, depth = 0, onEdit, onDelete, onAddSub, onViewItems }
           key={child._id}
           cat={child}
           depth={depth + 1}
+          parentId={cat._id}
+          siblings={cat.children}
           onEdit={onEdit}
           onDelete={onDelete}
           onAddSub={onAddSub}
           onViewItems={onViewItems}
+          onReorder={onReorder}
         />
       ))}
     </>
@@ -161,6 +191,7 @@ export default function CategoriesPage() {
   const [parentTarget, setParentTarget] = useState(null)
   const [deleteTarget, setDeleteTarget] = useState(null)
   const [deleting, setDeleting]         = useState(false)
+  const [savingOrder, setSavingOrder] = useState(false)
   const navigate = useNavigate()
 
   const fetchCategories = () => {
@@ -172,6 +203,41 @@ export default function CategoriesPage() {
   }
 
   useEffect(() => { fetchCategories() }, [])
+
+  const handleReorder = useCallback(async (parentId, fromIndex, toIndex) => {
+    const findNode = (nodes, id) => {
+      for (const node of nodes) {
+        if (node._id === id) return node
+        const found = findNode(node.children || [], id)
+        if (found) return found
+      }
+      return null
+    }
+    const currentSiblings = parentId ? findNode(categories, parentId)?.children : categories
+    if (!currentSiblings || fromIndex < 0 || toIndex < 0 || toIndex >= currentSiblings.length || fromIndex === toIndex || savingOrder) return
+
+    const reordered = [...currentSiblings]
+    const [moved] = reordered.splice(fromIndex, 1)
+    reordered.splice(toIndex, 0, moved)
+    const updateSiblings = (nodes) => {
+      if (!parentId) return reordered
+      return nodes.map(node => node._id === parentId
+        ? { ...node, children: reordered }
+        : { ...node, children: updateSiblings(node.children || []) })
+    }
+
+    setCategories(previous => updateSiblings(previous))
+    setSavingOrder(true)
+    try {
+      await reorderCategories(reordered.map(item => item._id), parentId)
+      toast.success('Menu category order saved')
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Could not save category order')
+      getCategories().then(response => setCategories(response.data.data.categories)).catch(() => {})
+    } finally {
+      setSavingOrder(false)
+    }
+  }, [categories, savingOrder])
 
   const openCreate   = ()    => { setEditTarget(null); setParentTarget(null); setFormOpen(true) }
   const openEdit     = (cat) => { setEditTarget(cat);  setParentTarget(null); setFormOpen(true) }
@@ -248,7 +314,7 @@ export default function CategoriesPage() {
             color: 'var(--color-muted)',
           }}
         >
-          <span>Category</span>
+          <span>{savingOrder ? 'Saving order…' : 'Category · drag or use arrows to arrange'}</span>
           <span>Actions</span>
         </div>
 
@@ -283,10 +349,13 @@ export default function CategoriesPage() {
               <CategoryRow
                 key={cat._id}
                 cat={cat}
+                parentId={null}
+                siblings={categories}
                 onEdit={openEdit}
                 onDelete={setDeleteTarget}
                 onAddSub={openAddSub}
                 onViewItems={viewItems}
+                onReorder={handleReorder}
               />
             ))}
             {/* Add row at the bottom */}

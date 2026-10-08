@@ -13,7 +13,9 @@ export const buildCategoryTree = (categories, parentId = null) => {
       const target = parentId ? parentId.toString() : null;
       return catParent === target;
     })
-    .sort((a, b) => a.sortOrder - b.sortOrder)
+    .sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0)
+      || new Date(a.createdAt || 0) - new Date(b.createdAt || 0)
+      || a._id.toString().localeCompare(b._id.toString()))
     .map((cat) => ({
       ...cat.toObject(),
       children: buildCategoryTree(categories, cat._id),
