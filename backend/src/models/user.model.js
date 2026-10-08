@@ -40,6 +40,7 @@ const userSchema = new mongoose.Schema(
     },
     passwordResetTokenHash: { type: String, select: false },
     passwordResetExpiresAt: { type: Date, select: false },
+    fcmTokens: { type: [String], default: [], select: false },
   },
   { timestamps: true }
 );

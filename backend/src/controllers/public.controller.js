@@ -10,7 +10,7 @@ import { verifyToken } from '../utils/jwt.utils.js';
 export const listRestaurants = async (req, res, next) => {
   try {
     const restaurants = await Restaurant.find({ status: 'approved' })
-      .select('name description logo coverImage cuisineType address contact openingHours')
+      .select('name description logo coverImage cuisineType address contact openingHours isAcceptingOrders')
       .sort({ name: 1 });
 
     res.status(200).json({ success: true, count: restaurants.length, data: { restaurants } });
@@ -23,7 +23,7 @@ export const listRestaurants = async (req, res, next) => {
 export const getRestaurant = async (req, res, next) => {
   try {
     const restaurant = await Restaurant.findOne({ _id: req.params.id, status: 'approved' })
-      .select('-owner -status -rejectionReason -tableCount -isAcceptingOrders');
+      .select('-owner -status -rejectionReason -tableCount');
 
     if (!restaurant) {
       return res.status(404).json({ success: false, message: 'Restaurant not found.' });
@@ -41,7 +41,7 @@ export const getPublicMenu = async (req, res, next) => {
   try {
     const { tableId, token } = req.query;
     const restaurant = await Restaurant.findOne({ _id: req.params.id, status: 'approved' })
-      .select('name logo coverImage cuisineType openingHours address menuTheme description contact');
+      .select('name logo coverImage cuisineType openingHours address menuTheme description contact isAcceptingOrders');
 
     if (!restaurant) {
       return res.status(404).json({ success: false, message: 'Restaurant not found.' });

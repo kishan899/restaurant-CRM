@@ -1,10 +1,14 @@
 import 'dotenv/config';
+import { createServer } from 'node:http';
 import app from './app.js';
 import connectDB from './config/db.js';
+import { initializeRealtime } from './realtime/socket.js';
 
 const PORT = process.env.PORT || 5000;
+const server = createServer(app);
+initializeRealtime(server);
 
-app.listen(PORT, () => {
+server.listen(PORT, () => {
   console.log(`Server running on http://localhost:${PORT}`);
   console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);
 });

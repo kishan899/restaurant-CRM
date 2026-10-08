@@ -44,6 +44,26 @@ export const updateMyRestaurant = async (req, res, next) => {
   }
 };
 
+export const setOrderAvailability = async (req, res, next) => {
+  try {
+    if (typeof req.body.isAcceptingOrders !== 'boolean') {
+      return res.status(400).json({ success: false, message: 'Order availability must be true or false.' });
+    }
+
+    const restaurant = await Restaurant.findOne({ owner: req.user.id });
+    if (!restaurant) return res.status(404).json({ success: false, message: 'Restaurant not found.' });
+    if (restaurant.status !== 'approved' && req.body.isAcceptingOrders) {
+      return res.status(403).json({ success: false, message: 'Your restaurant must be approved before accepting orders.' });
+    }
+
+    restaurant.isAcceptingOrders = req.body.isAcceptingOrders;
+    await restaurant.save();
+    res.status(200).json({ success: true, data: { restaurant } });
+  } catch (err) {
+    next(err);
+  }
+};
+
 // POST /api/v1/restaurant/me/logo
 export const uploadLogo = async (req, res, next) => {
   try {

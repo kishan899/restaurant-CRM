@@ -5,6 +5,8 @@ import Restaurant from '../models/restaurant.model.js';
 import MenuItem from '../models/menuItem.model.js';
 import Table from '../models/table.model.js';
 import { verifyToken } from '../utils/jwt.utils.js';
+import { emitRestaurantEvent } from '../realtime/socket.js';
+import { sendNewOrderPush } from '../utils/push.utils.js';
 
 const getNextOrderNumber = async (restaurantId) => {
   let counter = await OrderCounter.findOneAndUpdate(
@@ -45,6 +47,7 @@ export const createPublicOrder = async (req, res, next) => {
     }
     const restaurant = await Restaurant.findOne({ _id: restaurantId, status: 'approved' });
     if (!restaurant) return res.status(404).json({ success: false, message: 'Restaurant not found.' });
+    if (!restaurant.isAcceptingOrders) return res.status(409).json({ success: false, message: 'This restaurant is offline and is not accepting orders right now.' });
     if (!customerName?.trim()) return res.status(400).json({ success: false, message: 'Your name is required.' });
     let table = null;
     if (tableToken) {
@@ -82,6 +85,10 @@ export const createPublicOrder = async (req, res, next) => {
     const subtotal = normalized.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const orderNumber = await getNextOrderNumber(restaurant._id);
     const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderNumber, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
+    const connectedOwners = emitRestaurantEvent(restaurant._id, 'order:new', order.toObject());
+    if (!connectedOwners) {
+      sendNewOrderPush(restaurant._id, order.toObject()).catch((error) => console.error(`Could not send new-order push: ${error.message}`));
+    }
     res.status(201).json({ success: true, data: { order: { _id: order._id, orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal } } });
   } catch (err) { next(err); }
 };
@@ -186,6 +193,7 @@ export const updateOrderStatus = async (req, res, next) => {
     if (!allowed.includes(req.body.status)) return res.status(400).json({ success: false, message: 'Invalid order status.' });
     const order = await Order.findOneAndUpdate({ _id: req.params.id, restaurant: req.user.restaurant }, { status: req.body.status }, { new: true, runValidators: true });
     if (!order) return res.status(404).json({ success: false, message: 'Order not found.' });
+    emitRestaurantEvent(req.user.restaurant, 'order:updated', order.toObject());
     res.status(200).json({ success: true, data: { order } });
   } catch (err) { next(err); }
 };

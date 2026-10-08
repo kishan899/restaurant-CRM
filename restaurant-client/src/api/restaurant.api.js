@@ -2,6 +2,7 @@ import api from './axios'
 
 export const getMyRestaurant    = ()     => api.get('/restaurant/me')
 export const updateMyRestaurant = (data) => api.put('/restaurant/me', data)
+export const setOrderAvailability = (isAcceptingOrders) => api.patch('/restaurant/me/availability', { isAcceptingOrders })
 
 export const uploadLogo = (file) => {
   const form = new FormData()

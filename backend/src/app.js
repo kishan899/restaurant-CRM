@@ -13,6 +13,7 @@ import menuRoutes       from './routes/menu.routes.js';
 import publicRoutes     from './routes/public.routes.js';
 import tableRoutes      from './routes/table.routes.js';
 import orderRoutes      from './routes/order.routes.js';
+import notificationRoutes from './routes/notification.routes.js';
 
 import errorHandler from './middleware/error.middleware.js';
 import { notFound }  from './middleware/notFound.middleware.js';
@@ -77,6 +78,7 @@ app.use('/api/v1/menu',        menuRoutes);
 app.use('/api/v1/public',      publicRoutes);
 app.use('/api/v1/tables',      tableRoutes);
 app.use('/api/v1/orders',      orderRoutes);
+app.use('/api/v1/notifications', notificationRoutes);
 
 // ─── Error Handling ────────────────────────────────────────────────────────────
 app.use(notFound);
