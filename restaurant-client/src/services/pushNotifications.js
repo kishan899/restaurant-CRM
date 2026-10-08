@@ -9,10 +9,24 @@ const firebaseConfig = {
   appId: import.meta.env.VITE_FIREBASE_APP_ID,
 }
 
-const hasFirebaseConfig = Object.values(firebaseConfig).every(Boolean) && Boolean(import.meta.env.VITE_FIREBASE_VAPID_KEY)
+const requiredFirebaseVariables = [
+  'VITE_FIREBASE_API_KEY',
+  'VITE_FIREBASE_AUTH_DOMAIN',
+  'VITE_FIREBASE_PROJECT_ID',
+  'VITE_FIREBASE_STORAGE_BUCKET',
+  'VITE_FIREBASE_MESSAGING_SENDER_ID',
+  'VITE_FIREBASE_APP_ID',
+  'VITE_FIREBASE_VAPID_KEY',
+]
+const missingFirebaseVariables = requiredFirebaseVariables.filter((key) => !import.meta.env[key])
+const hasFirebaseConfig = missingFirebaseVariables.length === 0
+
+const ensureFirebaseConfig = () => {
+  if (!hasFirebaseConfig) throw new Error(`Missing Firebase settings: ${missingFirebaseVariables.join(', ')}. Add them to restaurant-client/.env, then restart or rebuild the app.`)
+}
 
 const getFirebaseMessaging = async () => {
-  if (!hasFirebaseConfig) throw new Error('Add the Firebase web app settings and VAPID key to restaurant-client/.env.')
+  ensureFirebaseConfig()
   if (!('Notification' in window) || !('serviceWorker' in navigator)) {
     throw new Error('Push notifications are not supported by this browser.')
   }
@@ -25,7 +39,7 @@ const getFirebaseMessaging = async () => {
 }
 
 export const enablePushNotifications = async () => {
-  if (!hasFirebaseConfig) throw new Error('Add the Firebase web app settings and VAPID key to restaurant-client/.env.')
+  ensureFirebaseConfig()
   if (!('Notification' in window) || !('serviceWorker' in navigator)) throw new Error('Push notifications are not supported by this browser.')
   const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
   if (permission !== 'granted') throw new Error('Allow notifications in your browser to receive new order alerts.')
