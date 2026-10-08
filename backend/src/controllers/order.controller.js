@@ -87,8 +87,13 @@ export const createPublicOrder = async (req, res, next) => {
     const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderNumber, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
     const connectedOwners = emitRestaurantEvent(restaurant._id, 'order:new', order.toObject());
     if (!connectedOwners) {
+      console.info('[push-debug] No owner socket connected; sending new-order push.', {
+        restaurantId: restaurant._id.toString(),
+        orderId: order._id.toString(),
+        orderNumber: order.orderNumber,
+      });
       sendNewOrderPush(restaurant._id, order.toObject()).catch((error) => console.error(`Could not send new-order push: ${error.message}`));
-    }
+    } else console.info('[push-debug] Owner socket is connected; push skipped because realtime order alert is active.', { restaurantId: restaurant._id.toString(), connectedOwners });
     res.status(201).json({ success: true, data: { order: { _id: order._id, orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal } } });
   } catch (err) { next(err); }
 };
