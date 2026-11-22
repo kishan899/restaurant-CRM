@@ -22,6 +22,8 @@ const getTableUrl = (table, baseUrl) => {
   return new URL(`/menu/${compactLegacyToken(table.qrToken)}`, baseUrl).toString()
 }
 
+const getOnlineUrl = (restaurant, baseUrl) => restaurant && baseUrl ? new URL(`/online/${restaurant._id}`, baseUrl).toString() : ''
+
 const fileName = (label) => label.trim().replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '').toLowerCase() || 'table'
 
 const roundedRect = (context, x, y, width, height, radius) => {
@@ -48,7 +50,7 @@ const loadLogo = (url) => new Promise((resolve) => {
   image.src = url
 })
 
-const downloadPoster = async (table, restaurant, qrCanvas) => {
+const downloadPoster = async (table, restaurant, qrCanvas, kind = 'TABLE QR') => {
   const canvas = document.createElement('canvas')
   canvas.width = 1200
   canvas.height = 1600
@@ -132,7 +134,7 @@ const downloadPoster = async (table, restaurant, qrCanvas) => {
   context.fillText('MADE FRESH, SERVED WITH CARE', 600, 1452)
   context.fillStyle = '#7a877f'
   context.font = '400 19px Arial, sans-serif'
-  context.fillText('TABLE QR', 600, 1492)
+  context.fillText(kind, 600, 1492)
 
   const anchor = document.createElement('a')
   anchor.href = canvas.toDataURL('image/png')
@@ -163,6 +165,7 @@ export default function TablesPage() {
       return ''
     }
   }, [publicClientUrl])
+  const onlineUrl = getOnlineUrl(restaurant, publicBaseUrl)
 
   const fetchTables = useCallback(async () => {
     setLoading(true)
@@ -276,6 +279,22 @@ export default function TablesPage() {
     window.print()
   }
 
+  const copyOnlineLink = async () => {
+    try {
+      await navigator.clipboard.writeText(onlineUrl)
+      toast.success('Online ordering link copied')
+    } catch { toast.error('Could not copy the link. Check browser permissions.') }
+  }
+
+  const downloadOnlineQR = async () => {
+    if (!onlineUrl) return
+    setDownloadingId('online')
+    try {
+      await downloadPoster({ tableNumber: 'ORDER ONLINE' }, restaurant, document.getElementById('qr-online'), 'ONLINE ORDER QR')
+    } catch { toast.error('Could not create the online QR design') }
+    finally { setDownloadingId(null) }
+  }
+
   return (
     <main className="tables-page mx-auto flex max-w-6xl flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
@@ -304,6 +323,11 @@ export default function TablesPage() {
       </section>
 
       {!publicBaseUrl && <p className="qr-config-hint">QR download is unavailable until a public menu domain is configured.</p>}
+
+      <section className="online-qr-section" aria-label="Online ordering QR">
+        <div className="online-qr-copy"><span className="text-xs font-bold uppercase tracking-wider text-orange-600">Takeaway & delivery</span><h2 className="mt-1 text-lg font-semibold">Online ordering QR</h2><p className="mt-1 text-sm text-slate-500">Share this QR on social media, packaging or flyers. Guests choose takeaway or delivery at checkout.</p><div className="mt-4 flex flex-wrap gap-2"><Button variant="secondary" disabled={!onlineUrl} onClick={copyOnlineLink}><Copy size={15} /> Copy link</Button><Button disabled={!onlineUrl} loading={downloadingId === 'online'} onClick={downloadOnlineQR}><Download size={15} /> Download QR</Button></div></div>
+        <div className="online-qr-code">{onlineUrl ? <QRCodeCanvas id="qr-online" value={onlineUrl} size={160} level="H" includeMargin /> : <span>Set the public menu domain to enable this QR.</span>}</div>
+      </section>
 
       <section className="flex flex-wrap items-center justify-between gap-3 border-y py-3" style={{ borderColor: 'var(--color-border)' }}>
         <div className="flex items-baseline gap-2">

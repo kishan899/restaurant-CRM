@@ -8,10 +8,10 @@ function OrderCard({ order }) {
   return <article className="guest-order-card">
     <div className="guest-order-top">
       <div><strong>{order.orderNumber}</strong><span>{new Date(order.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
-      <span className={`order-status status-${order.status}`}><i />{statusLabels[order.status] || order.status}</span>
+      <span className={`order-status status-${order.status}`}><i />{order.status === 'ready' && ['delivery', 'takeaway'].includes(order.orderType) ? 'Ready' : statusLabels[order.status] || order.status}</span>
     </div>
     <div className="guest-order-lines">{order.items.map((item, index) => <div key={`${order._id}-${index}`}><span><b>{item.quantity}×</b>{item.name}{item.portion ? ` (${item.portion === 'half' ? 'Half' : 'Full'})` : ''}</span><span>{money(item.quantity * item.unitPrice)}</span></div>)}</div>
-    <div className="guest-order-bottom"><span>{order.tableNumber ? `Table ${order.tableNumber}` : 'Restaurant order'}</span><strong>{money(order.subtotal)}</strong></div>
+    <div className="guest-order-bottom"><span>{order.orderType === 'delivery' ? `Delivery · ${order.deliveryAddress?.label || 'Address'}` : order.orderType === 'takeaway' ? 'Takeaway' : `Table ${order.tableNumber || 'order'}`}</span><strong>{money(order.subtotal)}</strong></div>
   </article>
 }
 

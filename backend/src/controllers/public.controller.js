@@ -39,6 +39,7 @@ export const getRestaurant = async (req, res, next) => {
 // Returns full nested category tree with items embedded in each node
 export const getPublicMenu = async (req, res, next) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(404).json({ success: false, message: 'Restaurant not found.' });
     const { tableId, token } = req.query;
     const restaurant = await Restaurant.findOne({ _id: req.params.id, status: 'approved' })
       .select('name logo coverImage cuisineType openingHours address menuTheme description contact isAcceptingOrders');

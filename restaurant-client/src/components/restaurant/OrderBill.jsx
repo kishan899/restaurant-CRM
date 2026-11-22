@@ -1,3 +1,5 @@
+import { deliveryAddressText, orderFulfilmentLabel } from '../../utils/orderFulfilment'
+
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 
 export default function OrderBill({ order, restaurant }) {
@@ -14,7 +16,8 @@ export default function OrderBill({ order, restaurant }) {
     <div className="bill-title-row"><strong>ORDER BILL</strong><span>{order.status}</span></div>
     <div className="bill-meta"><span>Order</span><b>{order.orderNumber}</b></div>
     <div className="bill-meta"><span>Date</span><b>{new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</b></div>
-    <div className="bill-meta"><span>Table</span><b>{order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'}</b></div>
+    <div className="bill-meta"><span>Order type</span><b>{orderFulfilmentLabel(order)}</b></div>
+    {order.orderType === 'delivery' && order.deliveryAddress && <div className="bill-meta"><span>Deliver to</span><b>{deliveryAddressText(order.deliveryAddress)}</b></div>}
     <div className="bill-meta"><span>Guest</span><b>{order.customerName}</b></div>
     {order.customerPhone && <div className="bill-meta"><span>Phone</span><b>{order.customerPhone}</b></div>}
     <div className="bill-rule bill-dashed" />
@@ -27,7 +30,7 @@ export default function OrderBill({ order, restaurant }) {
     {order.note && <div className="bill-note"><b>Guest note</b><p>{order.note}</p></div>}
     <div className="bill-rule bill-dashed" />
     <div className="bill-subtotal"><span>SUBTOTAL</span><strong>{money(order.subtotal)}</strong></div>
-    <p className="bill-thanks">Thank you for dining with us!</p>
+    <p className="bill-thanks">Thank you for your order!</p>
     <footer>Powered by DineDesk</footer>
   </section>
 }

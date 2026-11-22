@@ -4,6 +4,7 @@ import toast from 'react-hot-toast'
 import { getMyRestaurant } from '../../api/restaurant.api'
 import useOrderRealtime from '../../hooks/useOrderRealtime'
 import OrderBill from './OrderBill'
+import { orderFulfilmentLabel } from '../../utils/orderFulfilment'
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 
@@ -53,7 +54,7 @@ export default function OrderAlertCenter() {
         <div className="max-h-[55vh] overflow-y-auto px-5 py-4 sm:px-6">
           <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-600">
             <span className="inline-flex items-center gap-1.5"><Clock3 size={15} />{new Date(order.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-            <span className="font-semibold text-slate-800">{order.tableNumber ? `Table ${order.tableNumber}` : 'Walk-in'}</span>
+            <span className="font-semibold text-slate-800">{orderFulfilmentLabel(order)}</span>
             <span>{order.customerName}{order.customerPhone ? ` · ${order.customerPhone}` : ''}</span>
           </div>
           <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 px-3">

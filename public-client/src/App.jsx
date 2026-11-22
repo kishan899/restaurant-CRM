@@ -1,13 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Outlet, useNavigate, useParams } from 'react-router-dom'
 import { ArrowLeft, Check, Clock3, Minus, Moon, Plus, Search, ShoppingBag, Sun, X } from 'lucide-react'
 import { getMenuTheme } from './themes'
 import usePublicMenu from './hooks/usePublicMenu'
 import usePlaceOrder from './hooks/usePlaceOrder'
 import useGuestOrders from './hooks/useGuestOrders'
 import GuestOrdersPanel from './components/GuestOrdersPanel'
-import SlideToOrder from './components/SlideToOrder'
 import ProductSheet from './components/ProductSheet'
+import CheckoutModal from './components/CheckoutModal'
+import { deleteGuestAddress, getGuestAddresses } from './api/public.api'
 
 const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 const flatten = (nodes = []) => nodes.flatMap((node) => [node, ...flatten(node.children || [])])
@@ -25,8 +26,9 @@ function FoodCard({ item, quantity, onOpen, offline }) {
 }
 
 export default function App() {
-  const { token } = useParams()
-  const { data: payload, loading, error } = usePublicMenu(token)
+  const { token, restaurantId: onlineRestaurantId } = useParams()
+  const navigate = useNavigate()
+  const { data: payload, loading, error } = usePublicMenu(token, onlineRestaurantId)
   const { placeOrder: sendOrder, placing, error: orderError } = usePlaceOrder()
   const [cart, setCart] = useState({})
   const [selectedItem, setSelectedItem] = useState(null)
@@ -37,6 +39,10 @@ export default function App() {
   const [ordersOpen, setOrdersOpen] = useState(false)
   const [checkoutOpen, setCheckoutOpen] = useState(false)
   const [customer, setCustomer] = useState({ name: '', phone: '', note: '' })
+  const [orderType, setOrderType] = useState('takeaway')
+  const [addresses, setAddresses] = useState([])
+  const [addressError, setAddressError] = useState('')
+  const [selectedAddressId, setSelectedAddressId] = useState('')
   const [placed, setPlaced] = useState(null)
   const [themeMode, setThemeMode] = useState(() => localStorage.getItem('menu-mode') || 'light')
 
@@ -46,7 +52,14 @@ export default function App() {
     setSearch('')
     setCart({})
     setSelectedItem(null)
-  }, [token])
+  }, [token, onlineRestaurantId])
+
+  useEffect(() => {
+    if (!onlineRestaurantId) return
+    let active = true
+    getGuestAddresses(onlineRestaurantId).then(result => { if (active) { setAddresses(result); setAddressError('') } }).catch(() => { if (active) setAddressError('Could not load saved addresses. Try again shortly.') })
+    return () => { active = false }
+  }, [onlineRestaurantId])
 
   const parentCategories = payload?.menu || []
   const allCategories = useMemo(() => flatten(parentCategories), [parentCategories])
@@ -90,20 +103,33 @@ export default function App() {
   async function placeOrder() {
     if (!customer.name.trim() || placing) return
     try {
-      const order = await sendOrder({ restaurantId: restaurant._id, tableToken: token, customerName: customer.name, customerPhone: customer.phone, note: customer.note, items: cartItems.map(line => ({ menuItemId: line.item._id, portion: line.portion, quantity: line.quantity })) })
+      const order = await sendOrder({ restaurantId: restaurant._id, ...(token ? { tableToken: token, orderType: 'table' } : { orderType, ...(orderType === 'delivery' ? { addressId: selectedAddressId } : {}) }), customerName: customer.name, customerPhone: customer.phone, note: customer.note, items: cartItems.map(line => ({ menuItemId: line.item._id, portion: line.portion, quantity: line.quantity })) })
       await refreshOrders()
       setPlaced(order); setCart({}); setCheckoutOpen(false); setCartOpen(false)
     } catch { /* The order hook exposes the API error beside the checkout form. */ }
   }
 
+  async function removeAddress(addressId) {
+    if (!onlineRestaurantId) return
+    setAddressError('')
+    try {
+      await deleteGuestAddress(onlineRestaurantId, addressId)
+      setAddresses(current => current.filter(address => address._id !== addressId))
+      setSelectedAddressId(current => current === addressId ? '' : current)
+    } catch (requestError) {
+      setAddressError(requestError.response?.data?.message || 'Could not delete this address. Try again.')
+      throw requestError
+    }
+  }
+
   if (loading) return <main className="loading-screen"><div className="loader-mark"><img src="/DineDesk.png" alt="DineDesk" /></div><span>Setting the table…</span></main>
 
-  if (!token) return <main className="state-screen"><div className="state-card"><span className="eyebrow">YOUR TABLE IS WAITING</span><h1>Scan the QR to see the menu.</h1><p>Use the QR code on your table to open this restaurant’s menu and place an order.</p><span className="brand-small"><img src="/DineDesk.png" alt="" /> served with care</span></div></main>
+  if (!token && !onlineRestaurantId) return <main className="state-screen"><div className="state-card"><span className="eyebrow">YOUR MENU IS WAITING</span><h1>Scan a QR to see the menu.</h1><p>Open a table or online QR to browse dishes and place an order.</p><span className="brand-small"><img src="/DineDesk.png" alt="" /> served with care</span></div></main>
 
-  if (error && !payload) return <main className="state-screen"><div className="state-card"><span className="eyebrow">MENU UNAVAILABLE</span><h1>We couldn't find this table.</h1><p>{error}</p><span className="brand-small"><img src="/DineDesk.png" alt="" /> served with care</span></div></main>
+  if (error && !payload) return <main className="state-screen"><div className="state-card"><span className="eyebrow">MENU UNAVAILABLE</span><h1>We couldn't find this menu.</h1><p>{error}</p><span className="brand-small"><img src="/DineDesk.png" alt="" /> served with care</span></div></main>
 
   return <MenuTheme mode={themeMode}
-      header={<header className="topbar"><a className="brand-lockup" href="#top">{restaurant.logo?.url ? <img className="brand-icon" src={restaurant.logo.url} alt="" /> : <span className="brand-icon brand-initial">{restaurant.name.charAt(0)}</span>}<span>{restaurant.name}</span></a><div className="top-actions"><span className="table-chip">Table {payload.table?.tableNumber || 'Menu'}</span><button className="orders-button" onClick={() => setOrdersOpen(true)}><ShoppingBag size={16} /><span>My orders</span>{orders.length > 0 && <b>{orders.length}</b>}</button><button className="icon-button" onClick={() => setThemeMode(mode => mode === 'light' ? 'dark' : 'light')} aria-label="Toggle color mode">{themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button></div></header>}
+      header={<header className="topbar"><a className="brand-lockup" href="#top">{restaurant.logo?.url ? <img className="brand-icon" src={restaurant.logo.url} alt="" /> : <span className="brand-icon brand-initial">{restaurant.name.charAt(0)}</span>}<span>{restaurant.name}</span></a><div className="top-actions"><span className="table-chip">{payload.table ? `Table ${payload.table.tableNumber}` : 'Online menu'}</span><button className="orders-button" onClick={() => setOrdersOpen(true)}><ShoppingBag size={16} /><span>My orders</span>{orders.length > 0 && <b>{orders.length}</b>}</button><button className="icon-button" onClick={() => setThemeMode(mode => mode === 'light' ? 'dark' : 'light')} aria-label="Toggle color mode">{themeMode === 'light' ? <Moon size={18} /> : <Sun size={18} />}</button></div></header>}
       hero={<section className={`hero${restaurant.coverImage?.url ? ' has-cover' : ''}`}>
         <div className="hero-content"><span className="eyebrow hero-eyebrow">{restaurant.cuisineType?.join(' · ') || 'OUR MENU'}</span><h1>{restaurant.name}</h1>{restaurant.description && <p>{restaurant.description}</p>}<div className="hero-meta"><span className={`restaurant-availability-chip${restaurant.isAcceptingOrders ? ' is-online' : ' is-offline'}`}><i />{restaurant.isAcceptingOrders ? 'Taking orders' : 'Orders paused'}</span>{payload.table && <span>Table {payload.table.tableNumber}</span>}</div>{!restaurant.isAcceptingOrders && <p className="offline-menu-notice" role="status">You can browse the menu. Ordering is currently paused.</p>}</div>
         {restaurant.coverImage?.url && <img className="hero-cover" src={restaurant.coverImage.url} alt="" />}
@@ -124,8 +150,9 @@ export default function App() {
     {count > 0 && restaurant.isAcceptingOrders && <button className="cart-fab" onClick={() => setCartOpen(true)}><span className="cart-fab-icon"><ShoppingBag size={18} /><i>{count}</i></span><span>View your order</span><strong>{money(subtotal)}</strong></button>}
     {cartOpen && <div className="drawer-backdrop" onClick={() => setCartOpen(false)}><aside className="cart-drawer" onClick={e => e.stopPropagation()}><div className="drawer-head"><div><span className="eyebrow">YOUR TABLE</span><h2>Your order <span className="count-soft">({count})</span></h2></div><button className="icon-button" onClick={() => setCartOpen(false)}><X size={19} /></button></div>{cartItems.length ? <><div className="drawer-items">{cartItems.map(line => <div className="cart-line" key={line.key}><div className="cart-line-image">{line.item.image?.url ? <img src={line.item.image.url} alt="" /> : <span>{line.item.name.charAt(0)}</span>}</div><div className="cart-line-copy"><strong>{line.item.name}</strong><span>{line.portion ? `${line.portion === 'half' ? 'Half' : 'Full'} · ` : ''}{money(line.price)} each</span><div className="quantity-control small"><button onClick={() => updateQty(line.key, -1)} aria-label={`Remove one ${line.item.name}`}><Minus size={13} /></button><span>{line.quantity}</span><button onClick={() => updateQty(line.key, 1)} aria-label={`Add one ${line.item.name}`}><Plus size={13} /></button></div></div><b>{money(line.price * line.quantity)}</b></div>)}</div><div className="drawer-total"><div><span>Subtotal</span><b>{money(subtotal)}</b></div><small>Taxes, if applicable, are handled at the restaurant.</small><button className="checkout-button" onClick={() => setCheckoutOpen(true)}>Continue to details <span>{money(subtotal)}</span></button></div></> : <p className="empty-cart">Your order is empty. Add a dish you love.</p>}</aside></div>}
     {selectedItem && <ProductSheet key={selectedItem._id} item={selectedItem} cart={cart} offline={!restaurant.isAcceptingOrders} onClose={() => setSelectedItem(null)} onAdd={addItem} />}
-    {checkoutOpen && <div className="modal-backdrop" onClick={() => setCheckoutOpen(false)}><form className="checkout-modal" onSubmit={event => event.preventDefault()} onClick={e => e.stopPropagation()}><div className="drawer-head"><div><span className="eyebrow">ALMOST THERE</span><h2>Your details</h2></div><button type="button" className="icon-button" onClick={() => setCheckoutOpen(false)}><X size={19} /></button></div><p className="checkout-intro">We'll send your order straight to the kitchen at table {payload.table?.tableNumber || '—'}.</p><label className="field-label">Your name<input autoFocus required maxLength={80} value={customer.name} onChange={e => setCustomer({ ...customer, name: e.target.value })} placeholder="e.g. Alex" /></label><label className="field-label">Phone number <span>optional</span><input type="tel" maxLength={24} value={customer.phone} onChange={e => setCustomer({ ...customer, phone: e.target.value })} placeholder="For order updates" /></label><label className="field-label">Note for the kitchen <span>optional</span><textarea maxLength={500} value={customer.note} onChange={e => setCustomer({ ...customer, note: e.target.value })} placeholder="Allergies or special requests" rows="3" /></label>{orderError && <p className="form-error">{orderError}</p>}<SlideToOrder amount={money(subtotal)} disabled={placing || !customer.name.trim()} busy={placing} resetKey={orderError} onConfirm={placeOrder} /></form></div>}
+    {checkoutOpen && <CheckoutModal table={payload.table} customer={customer} onCustomerChange={setCustomer} orderType={orderType} onOrderTypeChange={setOrderType} addresses={addresses} addressError={addressError} selectedAddressId={selectedAddressId} onSelectAddress={setSelectedAddressId} onAddAddress={() => navigate(`/online/${onlineRestaurantId}/address/new`)} onDeleteAddress={removeAddress} onClose={() => setCheckoutOpen(false)} onPlaceOrder={placeOrder} orderError={orderError} placing={placing} subtotal={subtotal} />}
     {ordersOpen && <GuestOrdersPanel orders={orders} loading={ordersLoading} error={ordersError} onRefresh={refreshOrders} onClose={() => setOrdersOpen(false)} />}
-    {placed && <div className="modal-backdrop" onClick={() => setPlaced(null)}><section className="success-modal" onClick={e => e.stopPropagation()}><span className="success-mark"><Check size={25} /></span><span className="eyebrow">ORDER SENT TO THE KITCHEN</span><h2>Thank you, {customer.name}.</h2><p>Your order <strong>{placed.orderNumber}</strong> is in. We’ll start preparing it shortly.</p><div className="success-receipt"><span>Table {payload.table?.tableNumber || '—'}</span><b>{money(placed.subtotal)}</b></div><button className="checkout-button" onClick={() => { setPlaced(null); setOrdersOpen(true) }}>Track this order <ArrowLeft size={16} /></button></section></div>}
+    {placed && <div className="modal-backdrop" onClick={() => setPlaced(null)}><section className="success-modal" onClick={e => e.stopPropagation()}><span className="success-mark"><Check size={25} /></span><span className="eyebrow">ORDER SENT TO THE KITCHEN</span><h2>Thank you, {customer.name}.</h2><p>Your order <strong>{placed.orderNumber}</strong> is in. We’ll start preparing it shortly.</p><div className="success-receipt"><span>{placed.orderType === 'table' ? `Table ${payload.table?.tableNumber}` : placed.orderType === 'delivery' ? 'Delivery' : 'Takeaway'}</span><b>{money(placed.subtotal)}</b></div><button className="checkout-button" onClick={() => { setPlaced(null); setOrdersOpen(true) }}>Track this order <ArrowLeft size={16} /></button></section></div>}
+    <Outlet context={{ onAddressSaved: address => { setAddresses(current => [address, ...current]); setSelectedAddressId(address._id); setAddressError('') } }} />
       </>} />
 }

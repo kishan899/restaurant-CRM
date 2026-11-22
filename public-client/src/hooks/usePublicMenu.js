@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { getMenuByToken } from '../api/public.api'
+import { getMenuByToken, getOnlineMenu } from '../api/public.api'
 
-export default function usePublicMenu(token) {
+export default function usePublicMenu(token, onlineRestaurantId) {
   const [data, setData] = useState(null)
-  const [loading, setLoading] = useState(Boolean(token))
+  const [loading, setLoading] = useState(Boolean(token || onlineRestaurantId))
   const [error, setError] = useState('')
 
   useEffect(() => {
     let active = true
-    if (!token) {
+    if (!token && !onlineRestaurantId) {
       setData(null)
       setLoading(false)
       setError('')
@@ -16,8 +16,10 @@ export default function usePublicMenu(token) {
     }
 
     setLoading(true)
+    setData(null)
     setError('')
-    getMenuByToken(token)
+    const menuRequest = onlineRestaurantId ? getOnlineMenu(onlineRestaurantId) : getMenuByToken(token)
+    menuRequest
       .then((menu) => { if (active) setData(menu) })
       .catch((requestError) => {
         if (active) setError(requestError.response?.data?.message || requestError.message || 'Could not load this menu.')
@@ -25,7 +27,7 @@ export default function usePublicMenu(token) {
       .finally(() => { if (active) setLoading(false) })
 
     return () => { active = false }
-  }, [token])
+  }, [token, onlineRestaurantId])
 
   return { data, loading, error }
 }

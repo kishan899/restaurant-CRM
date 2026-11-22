@@ -4,6 +4,8 @@ import OrderCounter from '../models/orderCounter.model.js';
 import Restaurant from '../models/restaurant.model.js';
 import MenuItem from '../models/menuItem.model.js';
 import Table from '../models/table.model.js';
+import GuestAddress from '../models/guestAddress.model.js';
+import { validGuestSession } from '../utils/guestSession.js';
 import { verifyToken } from '../utils/jwt.utils.js';
 import { emitRestaurantEvent } from '../realtime/socket.js';
 import { sendNewOrderPush } from '../utils/push.utils.js';
@@ -38,8 +40,8 @@ const getNextOrderNumber = async (restaurantId) => {
 
 export const createPublicOrder = async (req, res, next) => {
   try {
-    const { restaurantId, tableToken, guestSessionId, customerName, customerPhone = '', note = '', items } = req.body;
-    if (!/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i.test(guestSessionId || '')) {
+    const { restaurantId, tableToken, orderType, addressId, guestSessionId, customerName, customerPhone = '', note = '', items } = req.body;
+    if (!validGuestSession(guestSessionId)) {
       return res.status(400).json({ success: false, message: 'Guest session is invalid. Refresh the menu and try again.' });
     }
     if (!mongoose.Types.ObjectId.isValid(restaurantId) || !Array.isArray(items) || !items.length || items.length > 40) {
@@ -49,6 +51,9 @@ export const createPublicOrder = async (req, res, next) => {
     if (!restaurant) return res.status(404).json({ success: false, message: 'Restaurant not found.' });
     if (!restaurant.isAcceptingOrders) return res.status(409).json({ success: false, message: 'This restaurant is offline and is not accepting orders right now.' });
     if (!customerName?.trim()) return res.status(400).json({ success: false, message: 'Your name is required.' });
+    if (tableToken && orderType && orderType !== 'table') return res.status(400).json({ success: false, message: 'Table QR orders must be placed at the table.' });
+    if (!tableToken && !['takeaway', 'delivery'].includes(orderType)) return res.status(400).json({ success: false, message: 'Choose takeaway or delivery.' });
+    if (orderType === 'delivery' && !customerPhone?.trim()) return res.status(400).json({ success: false, message: 'A phone number is required for delivery.' });
     let table = null;
     if (tableToken) {
       table = await Table.findOne({ restaurant: restaurant._id, qrToken: tableToken }).select('_id tableNumber');
@@ -68,6 +73,14 @@ export const createPublicOrder = async (req, res, next) => {
         table = await Table.findOne({ _id: tableToken, restaurant: restaurant._id }).select('_id tableNumber');
       }
       if (!table) return res.status(400).json({ success: false, message: 'This table QR is no longer active.' });
+    }
+    let deliveryAddress = null;
+    if (!table && orderType === 'delivery') {
+      if (!mongoose.Types.ObjectId.isValid(addressId)) return res.status(400).json({ success: false, message: 'Choose a saved delivery address.' });
+      const address = await GuestAddress.findOne({ _id: addressId, restaurant: restaurant._id, guestSessionId }).lean();
+      if (!address) return res.status(400).json({ success: false, message: 'This delivery address is unavailable.' });
+      const { label, line1, houseFlat, floor, buildingStreet, mapAddress, area, city, state, postalCode, landmark, latitude, longitude } = address;
+      deliveryAddress = { label, line1, houseFlat, floor, buildingStreet, mapAddress, area, city, state, postalCode, landmark, latitude, longitude };
     }
     const ids = [...new Set(items.map(x => String(x.menuItemId || '')))];
     if (ids.some(id => !mongoose.Types.ObjectId.isValid(id))) return res.status(400).json({ success: false, message: 'A menu item is invalid.' });
@@ -91,10 +104,10 @@ export const createPublicOrder = async (req, res, next) => {
     }
     const subtotal = normalized.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const orderNumber = await getNextOrderNumber(restaurant._id);
-    const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderNumber, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
+    const order = await Order.create({ restaurant: restaurant._id, table: table?._id, tableNumber: table?.tableNumber, orderType: table ? 'table' : orderType, deliveryAddress, orderNumber, guestSessionId, customerName: customerName.trim(), customerPhone, note, items: normalized, subtotal });
     emitRestaurantEvent(restaurant._id, 'order:new', order.toObject());
     sendNewOrderPush(restaurant._id, order.toObject()).catch((error) => console.error(`Could not send new-order push: ${error.message}`));
-    res.status(201).json({ success: true, data: { order: { _id: order._id, orderNumber: order.orderNumber, status: order.status, subtotal: order.subtotal } } });
+    res.status(201).json({ success: true, data: { order: { _id: order._id, orderNumber: order.orderNumber, orderType: order.orderType, status: order.status, subtotal: order.subtotal } } });
   } catch (err) { next(err); }
 };
 
@@ -106,7 +119,7 @@ export const listGuestOrders = async (req, res, next) => {
       return res.status(400).json({ success: false, message: 'Guest order session is invalid.' });
     }
     const orders = await Order.find({ guestSessionId, restaurant: restaurantId })
-      .select('orderNumber tableNumber customerName items subtotal status createdAt')
+      .select('orderNumber tableNumber orderType deliveryAddress.label deliveryAddress.line1 customerName items subtotal status createdAt')
       .sort({ createdAt: -1 })
       .limit(50)
       .lean();

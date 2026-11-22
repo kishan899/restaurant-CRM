@@ -1,0 +1,58 @@
+.address-page { position: fixed; z-index: 30; inset: 0; display: flex; flex-direction: column; background: #fff; color: #232923; font-family: 'DM Sans', sans-serif; }
+.address-header { display: flex; align-items: center; gap: 15px; padding: 16px max(18px, calc((100vw - 540px)/2)); border-bottom: 1px solid #e9e9e5; }
+.address-header button { display: grid; place-items: center; width: 38px; height: 38px; border: 0; border-radius: 50%; background: #f4f3f0; color: #232923; }
+.address-header div { display: flex; flex-direction: column; gap: 2px; }
+.address-header strong { font-size: 16px; }
+.address-header span { color: #777c77; font-size: 11px; }
+.address-map-area { position: relative; flex: 1 1 38%; min-height: 170px; }
+.address-map-area > .address-map, .address-map-unavailable { position: absolute; inset: 0; width: 100%; height: 100%; }
+.address-map-unavailable { display: grid; place-items: center; padding: 20px; background: #f4f3f0; color: #676f67; text-align: center; font-size: 12px; }
+.address-map-message { position: absolute; top: 50%; left: 50%; width: min(290px, calc(100% - 36px)); display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; transform: translate(-50%, -50%); border-radius: 8px; background: #fff; box-shadow: 0 6px 24px #0002; color: #454b45; text-align: center; font-size: 12px; }
+.address-map-message button { border: 0; background: none; color: #ad481b; font-size: 12px; font-weight: 700; }
+.address-center-pin { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); color: #dd632b; pointer-events: none; filter: drop-shadow(0 3px 3px #0005); }
+.address-locate { position: absolute; bottom: 16px; right: max(16px, calc((100vw - 540px)/2)); display: flex; align-items: center; gap: 8px; padding: 10px 13px; border: 1px solid #e4e4df; border-radius: 8px; background: #fff; color: #313a31; box-shadow: 0 3px 12px #0002; font-size: 12px; font-weight: 700; }
+.address-form { position: relative; z-index: 1; flex: 0 1 auto; width: min(540px, 100%); max-height: 62dvh; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 auto; padding: 0 18px max(22px, env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: #fff; box-shadow: 0 -6px 30px #1a231c16; }
+.address-form-heading { padding-top: 12px; }
+.address-form-handle { display: block; width: 36px; height: 4px; margin: 0 auto 17px; border-radius: 4px; background: #d9dcd6; }
+.address-form-heading h1 { margin: 0; font-size: 20px; line-height: 1.2; letter-spacing: -.03em; }
+.address-form-heading p { margin: 5px 0 14px; color: #727970; font-size: 12px; }
+.address-map-details { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 4px; padding: 12px; border: 1px solid #e7e9e3; border-radius: 10px; background: #fafbf8; }
+.address-map-details > svg { flex: none; margin-top: 2px; color: #d46a34; }
+.address-map-details div { min-width: 0; }
+.address-map-details strong { font-size: 12px; }
+.address-map-details p { margin: 3px 0; color: #303b32; font-size: 13px; font-weight: 600; }
+.address-map-details small { display: block; color: #727970; font-size: 11px; line-height: 1.4; }
+.address-map-details button { margin-top: 5px; padding: 0; border: 0; background: none; color: #ad481b; font-size: 11px; font-weight: 700; }
+.address-attribution { display: block; margin-bottom: 14px; color: #858a82; font-size: 9px; }
+.address-labels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 18px; }
+.address-labels button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 8px; border: 1px solid #e0e3dc; border-radius: 10px; background: #fff; color: #454b45; font-size: 12px; font-weight: 700; }
+.address-labels button.selected { border-color: #dd632b; background: #fff5ef; color: #ad481b; }
+.address-fields { display: grid; grid-template-columns: 1fr; gap: 13px; }
+.address-field { display: flex; flex-direction: column; min-width: 0; gap: 6px; font-size: 12px; font-weight: 700; }
+.address-field small { margin-left: 5px; color: #8b918a; font-size: 10px; font-weight: 400; }
+.address-field input { width: 100%; min-height: 44px; padding: 11px 12px; border: 1px solid #dfe2dc; border-radius: 9px; outline: none; background: #fff; color: #232923; font: inherit; font-weight: 400; }
+.address-field input::placeholder { color: #a1a69f; }
+.address-field input:focus { border-color: #d46a34; box-shadow: 0 0 0 3px #d46a341b; }
+.address-form .checkout-button { justify-content: center; margin-top: 20px; }
+.fulfilment-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.fulfilment-options button { display: flex; flex-direction: column; gap: 3px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); text-align: left; }
+.fulfilment-options button.selected { border-color: var(--accent); background: var(--accent-soft); }
+.fulfilment-options strong { font-size: 12px; }
+.fulfilment-options span { color: var(--muted); font-size: 10px; }
+.saved-addresses { margin-top: 16px; }
+.saved-addresses-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-size: 12px; }
+.saved-addresses-head button { border: 0; background: none; color: var(--accent); font-size: 11px; font-weight: 700; }
+.address-option { width: 100%; display: flex; align-items: flex-start; gap: 9px; margin: 6px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--ink); text-align: left; }
+.address-row { display: flex; flex-wrap: wrap; align-items: stretch; gap: 6px; margin: 6px 0; }
+.address-row .address-option { flex: 1; min-width: 0; margin: 0; }
+.address-delete { display: grid; flex: none; place-items: center; width: 38px; border: 1px solid var(--line); border-radius: 8px; background: var(--page); color: var(--muted); }
+.address-delete:hover { color: #b53f31; border-color: #e7b4ad; }
+.address-delete-confirm { display: flex; flex-basis: 100%; align-items: center; justify-content: flex-end; gap: 10px; padding: 4px 2px 8px; font-size: 11px; }
+.address-delete-confirm span { flex: 1; color: var(--muted); }
+.address-delete-confirm button { border: 0; background: none; color: var(--ink); font-size: 11px; font-weight: 700; }
+.address-delete-confirm button.danger { color: #b53f31; }
+.address-option.selected { border-color: var(--accent); background: var(--accent-soft); }
+.address-option > span { display: flex; flex-direction: column; gap: 3px; }
+.address-option strong { font-size: 11px; }
+.address-option small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+@media (max-height: 600px) { .address-map-area { min-height: 120px; } .address-form { max-height: 68dvh; } }
