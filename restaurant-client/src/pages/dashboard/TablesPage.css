@@ -83,8 +83,8 @@
 }
 
 @media print {
-  body * { visibility: hidden !important; }
-  .tables-page, .tables-page * { visibility: visible !important; }
+  body:not(.printing-order-bill) * { visibility: hidden !important; }
+  body:not(.printing-order-bill) .tables-page, body:not(.printing-order-bill) .tables-page * { visibility: visible !important; }
   .tables-page { position: absolute; inset: 0 auto auto 0; width: 100%; max-width: none; padding: 12mm; background: #fff; }
   .tables-page > header { align-items: center; margin-bottom: 8mm; }
   .tables-page > header > div > p { display: none; }

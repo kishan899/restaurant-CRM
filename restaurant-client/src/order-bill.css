@@ -1,16 +1,15 @@
 #order-bill-print { display: none; }
 
 @media print {
-  @page { size: auto; margin: 4mm; }
+  @page order-bill { size: 80mm 297mm; margin: 3mm; }
   html, body { width: auto !important; min-width: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; }
-  body * { visibility: hidden !important; }
-  #order-bill-print, #order-bill-print * { visibility: visible !important; }
-  #order-bill-print {
-    position: absolute !important;
-    inset: 0 auto auto 50% !important;
-    transform: translateX(-50%) !important;
+  body.printing-order-bill #root { display: none !important; }
+  body.printing-order-bill #order-bill-print {
+    page: order-bill;
+    position: static !important;
     display: block !important;
-    width: 72mm !important;
+    width: 100% !important;
+    max-width: 74mm !important;
     margin: 0 !important;
     padding: 1mm 0 3mm !important;
     color: #171717 !important;

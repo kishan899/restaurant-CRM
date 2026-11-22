@@ -1,11 +1,19 @@
+import { useLayoutEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { deliveryAddressText, orderFulfilmentLabel } from '../../utils/orderFulfilment'
 
 const money = value => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 
 export default function OrderBill({ order, restaurant }) {
+  useLayoutEffect(() => {
+    if (!order) return undefined
+    document.body.classList.add('printing-order-bill')
+    return () => document.body.classList.remove('printing-order-bill')
+  }, [order])
+
   if (!order) return null
   const address = [restaurant?.address?.street, restaurant?.address?.area, restaurant?.address?.city].filter(Boolean).join(', ')
-  return <section id="order-bill-print" aria-hidden="true">
+  return createPortal(<section id="order-bill-print" aria-hidden="true">
     <header className="bill-brand">
       {restaurant?.logo?.url && <img src={restaurant.logo.url} alt={`${restaurant.name || 'Restaurant'} logo`} />}
       <div><h1>{restaurant?.name || 'Restaurant'}</h1>{restaurant?.cuisineType?.length > 0 && <p>{restaurant.cuisineType.join(' · ')}</p>}</div>
@@ -32,5 +40,5 @@ export default function OrderBill({ order, restaurant }) {
     <div className="bill-subtotal"><span>SUBTOTAL</span><strong>{money(order.subtotal)}</strong></div>
     <p className="bill-thanks">Thank you for your order!</p>
     <footer>Powered by DineDesk</footer>
-  </section>
+  </section>, document.body)
 }
