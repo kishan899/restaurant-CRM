@@ -21,7 +21,7 @@ export default function OrderBill({ order, restaurant }) {
     <div className="bill-items-heading"><span>ITEM</span><span>AMOUNT</span></div>
     <div className="bill-rule" />
     <div className="bill-items">{order.items.map((item, index) => <div className="bill-item" key={`${item.name}-${index}`}>
-      <div className="bill-item-name">{item.name}</div>
+      <div className="bill-item-name">{item.name}{item.portion ? ` (${item.portion === 'half' ? 'Half' : 'Full'})` : ''}</div>
       <div className="bill-item-price"><span>{item.quantity} × {money(item.unitPrice)}</span><b>{money(item.quantity * item.unitPrice)}</b></div>
     </div>)}</div>
     {order.note && <div className="bill-note"><b>Guest note</b><p>{order.note}</p></div>}

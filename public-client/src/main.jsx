@@ -2,12 +2,12 @@ import React from 'react'
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import App from './App.jsx'
-import './style.css'
-import './menu-categories.css'
 import './guest-orders.css'
 import './slide-to-order.css'
 import './brand.css'
+import './style.css'
 import './themes/themes.css'
+import './product-sheet.css'
 
 createRoot(
     document.getElementById('root')).render(

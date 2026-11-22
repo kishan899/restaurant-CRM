@@ -61,7 +61,7 @@ const restaurantSchema = new mongoose.Schema(
     // Future-ready fields (scaffolded, not active yet)
     tableCount: { type: Number, default: 0 },
     isAcceptingOrders: { type: Boolean, default: false },
-    menuTheme: { type: String, enum: ['bistro', 'editorial', 'midnight'], default: 'bistro' },
+    menuTheme: { type: String, enum: ['bistro', 'editorial', 'midnight', 'crave'], default: 'bistro' },
   },
   { timestamps: true }
 );

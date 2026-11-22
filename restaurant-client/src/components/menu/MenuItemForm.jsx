@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { useForm } from 'react-hook-form'
 import { createMenuItem, updateMenuItem } from '../../api/menu.api'
 import Input from '../ui/Input'
@@ -7,24 +7,17 @@ import toast from 'react-hot-toast'
 import { ImagePlus, Leaf, Drumstick } from 'lucide-react'
 
 export default function MenuItemForm({ editData, categoryId, onSuccess, onCancel }) {
-  const { register, handleSubmit, reset, formState: { errors } } = useForm()
+  const { register, handleSubmit, formState: { errors } } = useForm({ defaultValues: {
+    name: editData?.name || '', description: editData?.description || '', price: editData?.price ?? '',
+    halfPrice: editData?.portionPrices?.half ?? '', fullPrice: editData?.portionPrices?.full ?? '',
+    prepTime: editData?.prepTime || '',
+  } })
   const [loading, setLoading]  = useState(false)
   const [isVeg, setIsVeg]      = useState(editData?.isVeg ?? true)
+  const [portions, setPortions] = useState({ half: editData?.portionPrices?.half != null, full: editData?.portionPrices?.full != null })
   const [preview, setPreview]  = useState(editData?.image?.url || null)
   const [imageFile, setImageFile] = useState(null)
   const fileRef = useRef()
-
-  useEffect(() => {
-    if (editData) {
-      reset({ name: editData.name, description: editData.description, price: editData.price, prepTime: editData.prepTime || '' })
-      setIsVeg(editData.isVeg ?? true)
-      setPreview(editData.image?.url || null)
-    } else {
-      reset({ name: '', description: '', price: '', prepTime: '' })
-      setIsVeg(true); setPreview(null)
-    }
-    setImageFile(null)
-  }, [editData])
 
   const handleImageChange = (e) => {
     const file = e.target.files?.[0]; if (!file) return
@@ -35,7 +28,10 @@ export default function MenuItemForm({ editData, categoryId, onSuccess, onCancel
     setLoading(true)
     try {
       const payload = {
-        name: data.name, description: data.description, price: parseFloat(data.price),
+        name: data.name, description: data.description,
+        price: portions.half || portions.full ? undefined : Number(data.price),
+        halfPrice: portions.half ? Number(data.halfPrice) : '',
+        fullPrice: portions.full ? Number(data.fullPrice) : '',
         isVeg, category: categoryId,
         ...(data.prepTime && { prepTime: parseInt(data.prepTime) }),
         ...(imageFile && { image: imageFile }),
@@ -97,13 +93,22 @@ export default function MenuItemForm({ editData, categoryId, onSuccess, onCancel
         />
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <Input label="Price (₹)" type="number" placeholder="0.00" step="0.01" min="0"
-          error={errors.price?.message}
-          {...register('price', { required: 'Price is required' })} />
-        <Input label="Prep Time (mins)" type="number" placeholder="e.g. 15" min="1"
-          {...register('prepTime')} />
+      <div className="rounded-xl border p-3.5" style={{ borderColor: 'var(--color-border)', background: 'var(--color-surface-2)' }}>
+        <p className="text-sm font-semibold" style={{ color: 'var(--color-text)' }}>Portion & price</p>
+        <p className="mt-1 text-xs" style={{ color: 'var(--color-muted)' }}>Select Half or Full only if this dish comes in sizes.</p>
+        <div className="mt-3 flex gap-2">
+          {['half', 'full'].map(size => <label key={size} className="flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium" style={{ borderColor: portions[size] ? 'var(--color-primary)' : 'var(--color-border)', background: portions[size] ? 'var(--color-primary-bg)' : 'var(--color-surface)', color: 'var(--color-text)' }}>
+            <input type="checkbox" checked={portions[size]} onChange={event => setPortions(current => ({ ...current, [size]: event.target.checked }))} className="accent-orange-600" />
+            {size === 'half' ? 'Half' : 'Full'}
+          </label>)}
+        </div>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {!portions.half && !portions.full && <Input label="Price (₹)" type="number" placeholder="e.g. 110" step="0.01" min="0" error={errors.price?.message} {...register('price', { validate: value => portions.half || portions.full || (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) || 'Enter a valid price' })} />}
+          {portions.half && <Input label="Half price (₹)" type="number" placeholder="e.g. 60" step="0.01" min="0" error={errors.halfPrice?.message} {...register('halfPrice', { validate: value => !portions.half || (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) || 'Enter a valid half price' })} />}
+          {portions.full && <Input label="Full price (₹)" type="number" placeholder="e.g. 110" step="0.01" min="0" error={errors.fullPrice?.message} {...register('fullPrice', { validate: value => !portions.full || (value !== '' && Number.isFinite(Number(value)) && Number(value) >= 0) || 'Enter a valid full price' })} />}
+        </div>
       </div>
+      <Input label="Prep Time (mins)" type="number" placeholder="e.g. 15" min="1" {...register('prepTime')} />
 
       <div className="flex gap-2 justify-end pt-1">
         <Button type="button" variant="secondary" size="sm" onClick={onCancel}>Cancel</Button>

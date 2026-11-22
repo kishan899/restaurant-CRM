@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useParams, useNavigate, Link } from 'react-router-dom'
+import { useParams, Link } from 'react-router-dom'
 import { getMenuItems, deleteMenuItem, toggleAvailability } from '../../api/menu.api'
 import { getCategoriesFlat } from '../../api/category.api'
 import Button from '../../components/ui/Button'
@@ -12,7 +12,6 @@ import { Plus, Pencil, Trash2, ChevronLeft, Leaf, Drumstick, ToggleLeft, ToggleR
 
 export default function MenuItemsPage() {
   const { id: categoryId } = useParams()
-  const navigate = useNavigate()
 
   const [items, setItems]         = useState([])
   const [category, setCategory]   = useState(null)
@@ -129,9 +128,11 @@ export default function MenuItemsPage() {
                     )}
                   </div>
                   <p className="text-base font-700 shrink-0" style={{ color: 'var(--color-primary)' }}>
-                    ₹{item.price}
+                    {item.portionPrices?.half != null && item.portionPrices?.full != null ? 'From ' : ''}₹{item.price}
                   </p>
                 </div>
+
+                {(item.portionPrices?.half != null || item.portionPrices?.full != null) && <p className="text-xs" style={{ color: 'var(--color-muted)' }}>{[item.portionPrices.half != null && `Half ₹${item.portionPrices.half}`, item.portionPrices.full != null && `Full ₹${item.portionPrices.full}`].filter(Boolean).join(' · ')}</p>}
 
                 {item.prepTime && (
                   <p className="text-xs flex items-center gap-1" style={{ color: 'var(--color-muted)' }}>
@@ -184,6 +185,7 @@ export default function MenuItemsPage() {
         maxWidth="max-w-xl"
       >
         <MenuItemForm
+          key={editTarget?._id || 'new'}
           editData={editTarget}
           categoryId={categoryId}
           onSuccess={() => { setModalOpen(false); fetchItems() }}

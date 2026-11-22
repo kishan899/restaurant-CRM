@@ -5,7 +5,7 @@ import { getMyRestaurant } from '../../api/restaurant.api'
 import useOrderRealtime from '../../hooks/useOrderRealtime'
 import OrderBill from './OrderBill'
 
-const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0)
+const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 
 export default function OrderAlertCenter() {
   const { incomingOrders, acceptOrder, dismissOrder } = useOrderRealtime()
@@ -57,7 +57,7 @@ export default function OrderAlertCenter() {
             <span>{order.customerName}{order.customerPhone ? ` · ${order.customerPhone}` : ''}</span>
           </div>
           <div className="divide-y divide-slate-100 rounded-xl border border-slate-100 px-3">
-            {order.items?.map((item, index) => <div key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3 text-sm"><span className="text-slate-700"><b className="mr-2 text-orange-600">{item.quantity}×</b>{item.name}</span><span className="shrink-0 font-medium text-slate-600">{money(item.quantity * item.unitPrice)}</span></div>)}
+            {order.items?.map((item, index) => <div key={`${item.name}-${index}`} className="flex justify-between gap-4 py-3 text-sm"><span className="text-slate-700"><b className="mr-2 text-orange-600">{item.quantity}×</b>{item.name}{item.portion ? ` (${item.portion === 'half' ? 'Half' : 'Full'})` : ''}</span><span className="shrink-0 font-medium text-slate-600">{money(item.quantity * item.unitPrice)}</span></div>)}
           </div>
           {order.note && <p className="mt-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900"><b>Kitchen note:</b> {order.note}</p>}
           <div className="mt-4 flex justify-between border-t border-dashed border-slate-200 pt-4 text-sm"><span className="font-semibold uppercase tracking-wide text-slate-500">Subtotal</span><strong className="text-lg text-slate-900">{money(order.subtotal)}</strong></div>

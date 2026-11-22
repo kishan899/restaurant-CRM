@@ -1,6 +1,6 @@
 import { Check, Clock3, RefreshCw, UtensilsCrossed } from 'lucide-react'
 
-const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value || 0)
+const money = (value) => new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 }).format(value || 0)
 const activeStatuses = new Set(['new', 'preparing', 'ready'])
 const statusLabels = { new: 'Received', preparing: 'Preparing', ready: 'Ready to serve', completed: 'Completed', cancelled: 'Cancelled' }
 
@@ -10,7 +10,7 @@ function OrderCard({ order }) {
       <div><strong>{order.orderNumber}</strong><span>{new Date(order.createdAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
       <span className={`order-status status-${order.status}`}><i />{statusLabels[order.status] || order.status}</span>
     </div>
-    <div className="guest-order-lines">{order.items.map((item, index) => <div key={`${order._id}-${index}`}><span><b>{item.quantity}×</b>{item.name}</span><span>{money(item.quantity * item.unitPrice)}</span></div>)}</div>
+    <div className="guest-order-lines">{order.items.map((item, index) => <div key={`${order._id}-${index}`}><span><b>{item.quantity}×</b>{item.name}{item.portion ? ` (${item.portion === 'half' ? 'Half' : 'Full'})` : ''}</span><span>{money(item.quantity * item.unitPrice)}</span></div>)}</div>
     <div className="guest-order-bottom"><span>{order.tableNumber ? `Table ${order.tableNumber}` : 'Restaurant order'}</span><strong>{money(order.subtotal)}</strong></div>
   </article>
 }

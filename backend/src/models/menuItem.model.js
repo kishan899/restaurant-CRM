@@ -28,6 +28,10 @@ const menuItemSchema = new mongoose.Schema(
       required: [true, 'Price is required'],
       min: [0, 'Price cannot be negative'],
     },
+    portionPrices: {
+      half: { type: Number, default: null, min: 0 },
+      full: { type: Number, default: null, min: 0 },
+    },
     image: {
       url: { type: String, default: null },
       publicId: { type: String, default: null },

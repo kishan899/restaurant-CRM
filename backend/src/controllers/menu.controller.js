@@ -2,6 +2,26 @@ import MenuItem from '../models/menuItem.model.js';
 import Category from '../models/category.model.js';
 import { uploadToCloudinary, deleteFromCloudinary } from '../middleware/upload.middleware.js';
 
+const parsePrices = (body) => {
+  const hasPortions = body.halfPrice !== undefined || body.fullPrice !== undefined;
+  if (!hasPortions) {
+    if (body.price == null || body.price === '') return null;
+    const price = Number(body.price);
+    if (!Number.isFinite(price) || price < 0) return null;
+    return { price, portionPrices: { half: null, full: null } };
+  }
+  const half = body.halfPrice == null || body.halfPrice === '' ? null : Number(body.halfPrice);
+  const full = body.fullPrice == null || body.fullPrice === '' ? null : Number(body.fullPrice);
+  if ([half, full].some(value => value !== null && (!Number.isFinite(value) || value < 0))) return null;
+  if (half === null && full === null) {
+    if (body.price == null || body.price === '') return null;
+    const price = Number(body.price);
+    if (!Number.isFinite(price) || price < 0) return null;
+    return { price, portionPrices: { half: null, full: null } };
+  }
+  return { price: Math.min(...[half, full].filter(value => value !== null)), portionPrices: { half, full } };
+};
+
 // GET /api/v1/menu?category=<id>
 export const getMenuItems = async (req, res, next) => {
   try {
@@ -21,7 +41,9 @@ export const getMenuItems = async (req, res, next) => {
 // POST /api/v1/menu
 export const createMenuItem = async (req, res, next) => {
   try {
-    const { name, description, price, category, isVeg, prepTime, sortOrder } = req.body;
+    const { name, description, category, isVeg, prepTime, sortOrder } = req.body;
+    const pricing = parsePrices(req.body);
+    if (!pricing) return res.status(400).json({ success: false, message: 'Enter valid prices for the selected portions.' });
 
     // Ensure category belongs to this restaurant
     const cat = await Category.findOne({ _id: category, restaurant: req.user.restaurant });
@@ -34,7 +56,8 @@ export const createMenuItem = async (req, res, next) => {
       category,
       name,
       description,
-      price,
+      price: pricing.price,
+      portionPrices: pricing.portionPrices,
       isVeg: isVeg === true || isVeg === 'true',
       prepTime: prepTime || null,
       sortOrder: sortOrder || 0,
@@ -64,10 +87,16 @@ export const updateMenuItem = async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Menu item not found.' });
     }
 
-    const fields = ['name', 'description', 'price', 'isVeg', 'prepTime', 'sortOrder', 'category'];
+    const fields = ['name', 'description', 'isVeg', 'prepTime', 'sortOrder', 'category'];
     fields.forEach((f) => {
       if (req.body[f] !== undefined) item[f] = req.body[f];
     });
+    if (req.body.price !== undefined || req.body.halfPrice !== undefined || req.body.fullPrice !== undefined) {
+      const pricing = parsePrices(req.body);
+      if (!pricing) return res.status(400).json({ success: false, message: 'Enter valid prices for the selected portions.' });
+      item.price = pricing.price;
+      item.portionPrices = pricing.portionPrices;
+    }
 
     // Handle image replacement
     if (req.file) {

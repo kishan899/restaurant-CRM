@@ -75,12 +75,19 @@ export const createPublicOrder = async (req, res, next) => {
     if (menuItems.length !== ids.length) return res.status(400).json({ success: false, message: 'One or more items are unavailable. Refresh the menu and try again.' });
     const byId = new Map(menuItems.map(item => [item._id.toString(), item]));
     const normalized = [];
-    for (const { menuItemId, quantity } of items) {
+    for (const { menuItemId, quantity, portion } of items) {
       const item = byId.get(String(menuItemId));
       const qty = Number(quantity);
       if (!item) return res.status(400).json({ success: false, message: 'A menu item is unavailable.' });
       if (!Number.isInteger(qty) || qty < 1 || qty > 30) return res.status(400).json({ success: false, message: 'Each item quantity must be between 1 and 30.' });
-      normalized.push({ menuItem: item._id, name: item.name, quantity: qty, unitPrice: item.price });
+      const half = item.portionPrices?.half;
+      const full = item.portionPrices?.full;
+      const hasPortions = half != null || full != null;
+      if (hasPortions && !['half', 'full'].includes(portion)) return res.status(400).json({ success: false, message: 'Choose an available portion for each item.' });
+      if (!hasPortions && portion) return res.status(400).json({ success: false, message: 'This item does not have portion sizes.' });
+      const unitPrice = hasPortions ? item.portionPrices[portion] : item.price;
+      if (unitPrice == null) return res.status(400).json({ success: false, message: 'The selected portion is unavailable.' });
+      normalized.push({ menuItem: item._id, name: item.name, portion: hasPortions ? portion : null, quantity: qty, unitPrice });
     }
     const subtotal = normalized.reduce((sum, item) => sum + item.quantity * item.unitPrice, 0);
     const orderNumber = await getNextOrderNumber(restaurant._id);

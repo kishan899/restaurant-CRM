@@ -2,9 +2,9 @@
   margin-top: 18px;
   padding: 14px;
   border: 1px solid var(--line, rgba(75, 55, 35, .12));
-  border-radius: 18px;
+  border-radius: 9px;
   background: var(--surface, #fffdfa);
-  box-shadow: 0 8px 24px rgba(58, 42, 25, .055);
+  box-shadow: none;
 }
 
 .slide-order-caption {
@@ -20,7 +20,7 @@
 }
 
 .slide-order-caption strong {
-  color: var(--text, #30271f);
+  color: var(--ink, #30271f);
   font-size: 14px;
   font-weight: 750;
   letter-spacing: 0;
@@ -35,24 +35,10 @@
   overflow: hidden;
   border: 1px solid var(--line, rgba(75, 55, 35, .12));
   border-radius: 999px;
-  background: color-mix(in srgb, var(--surface, #fffdfa) 82%, var(--accent, #a4572a) 18%);
+  background: var(--surface-alt, #f3f1ec);
   isolation: isolate;
   touch-action: none;
   user-select: none;
-}
-
-.slide-order-track::after {
-  position: absolute;
-  z-index: -1;
-  top: -45%;
-  bottom: -45%;
-  left: -35%;
-  width: 27%;
-  content: "";
-  background: linear-gradient(90deg, transparent, rgba(255,255,255,.55), transparent);
-  transform: skewX(-20deg);
-  animation: slide-order-shimmer 3.4s ease-in-out infinite;
-  pointer-events: none;
 }
 
 .slide-order-fill {
@@ -61,7 +47,7 @@
   z-index: -1;
   width: 0;
   border-radius: inherit;
-  background: linear-gradient(105deg, var(--accent, #a4572a), color-mix(in srgb, var(--accent, #a4572a) 72%, #e6a34e));
+  background: var(--accent, #a4572a);
   transition: width 80ms linear, background-color 180ms ease;
 }
 
@@ -92,7 +78,7 @@
   border-radius: 50%;
   background: var(--accent, #a4572a);
   color: #fff;
-  box-shadow: 0 4px 12px color-mix(in srgb, var(--accent, #a4572a) 32%, transparent), inset 0 1px 0 rgba(255,255,255,.22);
+  box-shadow: none;
   cursor: grab;
   transition: transform 100ms linear, background-color 180ms ease, box-shadow 180ms ease;
   touch-action: none;
@@ -101,7 +87,7 @@
 .slide-order-thumb:active,
 .slide-order-track.is-dragging .slide-order-thumb {
   cursor: grabbing;
-  box-shadow: 0 5px 17px color-mix(in srgb, var(--accent, #a4572a) 45%, transparent), 0 0 0 5px color-mix(in srgb, var(--accent, #a4572a) 13%, transparent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent, #a4572a) 18%, transparent);
 }
 
 .slide-order-thumb:focus-visible {
@@ -125,13 +111,6 @@
   cursor: default;
 }
 
-@keyframes slide-order-shimmer {
-  0%, 52% { left: -35%; opacity: 0; }
-  60% { opacity: .65; }
-  88%, 100% { left: 115%; opacity: 0; }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .slide-order-track::after { animation: none; }
   .slide-order-thumb, .slide-order-fill, .slide-order-label { transition-duration: 0.01ms; }
 }
